@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamentos RHS</title>
-<meta name="theme-color" content="#0f3d2e">
+<meta name="theme-color" content="#07152d">
 <meta name="description" content="Orçamentos da RHS Soluções Elétricas">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topo">
   <button id="voltar" class="icone" aria-label="Voltar" hidden>&#8249;</button>
-  <h1 id="titulo">Orçamentos</h1>
+  <img src="logo-rhs.png" alt="RHS Soluções Elétricas" class="logo-topo">
+  <div class="topo-txt">
+    <small>RHS Soluções Elétricas</small>
+    <h1 id="titulo">Orçamentos</h1>
+  </div>
 </header>
 <main id="app"></main>
 <nav class="abas">
   <button data-ir="lista"><span>&#9776;</span>Orçamentos</button>
-  <button data-ir="novo"><span>&#65291;</span>Novo</button>
+  <button data-ir="novo"><span class="mais">+</span>Novo</button>
   <button data-ir="catalogo"><span>&#9889;</span>Serviços</button>
   <button data-ir="config"><span>&#9881;</span>Empresa</button>
 </nav>

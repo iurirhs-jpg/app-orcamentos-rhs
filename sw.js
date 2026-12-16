@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem sinal.
-const VERSAO = 'rhs-orc-v1';
-const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const VERSAO = 'rhs-orc-v2';
+const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'logo-rhs.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
