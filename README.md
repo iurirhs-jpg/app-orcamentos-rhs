@@ -7,6 +7,7 @@ App de celular (PWA) para montar orçamentos da RHS Soluções Elétricas e mand
 - O PDF é desenhado em canvas e montado em `montarPDF()` (uma imagem JPEG por página A4), sem biblioteca externa.
 - Visual: Opção 4 “Cliente Primeiro” com a Régua milimetrada. O orçamento tem três passos (Cliente, Serviços, Enviar), e o PDF traz saudação ao cliente, resumo, “é só responder SIM”, o que está incluído e os próximos passos.
 - Fonte Plus Jakarta Sans, do Google Fonts. O `sw.js` guarda a fonte no primeiro uso com internet; sem ela, o app usa a fonte do sistema.
+- **Falar o orçamento** (`voz.js`): o reconhecimento de fala do Chrome (`webkitSpeechRecognition`, pt-BR, precisa de internet) vira texto; sem ele, dá para usar o microfone do teclado. O texto é lido no próprio app: números por extenso, serviços do catálogo (por palavras e sinônimos), cliente (“cliente …”), endereço (“rua …”), cômodo (“na cozinha” vira o detalhe), preço (“a 80 reais”) e materiais (tudo depois de “material”). Antes de entrar no orçamento, aparece uma lista para conferir e corrigir.
 - Compartilhar usa a Web Share API com arquivo (Chrome no Android, em HTTPS). Sem ela, o PDF é baixado.
 
 ## Rodar no PC
@@ -19,4 +20,4 @@ Abrir http://localhost:8765.
 
 ## Publicar
 
-Qualquer host estático com HTTPS (GitHub Pages, Netlify, Cloudflare Pages). Ao mudar arquivos, subir a `VERSAO` em `sw.js`.
+Publicado no GitHub Pages: https://iurirhs-jpg.github.io/app-orcamentos-rhs/ (branch `main`, raiz). Ao mudar arquivos, subir a `VERSAO` em `sw.js` e dar `git push`.

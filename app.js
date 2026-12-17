@@ -50,6 +50,7 @@ const ICONES = {
   drop: '<path d="M12 2.7 6.3 8.3a8 8 0 1 0 11.4 0z"/>', toggle: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="2"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   ruler: '<path d="M21.3 15.3 8.7 2.7a1 1 0 0 0-1.4 0L2.7 7.3a1 1 0 0 0 0 1.4l12.6 12.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="m7.5 10.5 2-2M10.5 13.5l2-2M13.5 16.5l2-2"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 5-2 7M14 12c4 0 7 1 7 4s-5 2-7-2M12 14c0 4-1 7-4 7s-2-5 2-7M10 12c-4 0-7-1-7-4s5-2 7 2"/>',
 };
@@ -213,6 +214,7 @@ function vLista() {
     <div class="regua" style="margin-top:12px"></div>
     <div class="hi"><small>${esc(saudacao())}</small><h1>Seus orçamentos</h1></div>
     <button class="novo sh" data-acao="novo"><span><b>Novo orçamento</b><small>Leva uns 2 minutos</small></span><span class="selo"></span><span class="go">${ic('plus')}</span></button>
+    <button class="voz-ini sh" data-voz="abrir"><span class="mi">${ic('mic')}</span><span><b>Falar o orçamento</b><small>Diga o cliente e os serviços</small></span></button>
     ${semPreco ? `<p class="dica-ini">Primeiro passo: coloque seus preços em <b>Serviços</b> e seus dados em <b>Empresa</b>.</p>` : ''}
     ${aprov.length || esperando.length ? `<div class="chips">
       ${aprov.length ? `<span class="chip ok">${ic('check')}${aprov.length} aprovado${aprov.length > 1 ? 's' : ''} no mês · ${brl(aprov.reduce((s, o) => s + totais(o).total, 0))}</span>` : ''}
@@ -272,7 +274,7 @@ function vEditar(o) {
     return `${topo}
       <div class="ask"><h2>O que vai ser feito?</h2><p>Toque em + para somar. O total atualiza sozinho.</p></div>
       <div class="sv" id="lst-servicos">${vItens(o, 'servicos')}</div>
-      <button class="addc" data-acao="catalogo">${ic('plus')}Adicionar serviço</button>
+      <div class="addv"><button class="addc" data-acao="catalogo">${ic('plus')}Adicionar serviço</button><button class="addc falar" data-voz="abrir">${ic('mic')}Falar</button></div>
       <div class="sub">Materiais<span data-sub="mat">${o.materiais.length ? brl(t.mat) : 'Por conta do cliente'}</span></div>
       <div class="sv" id="lst-materiais">${vItens(o, 'materiais')}</div>
       <button class="addc" data-add="materiais">${ic('box')}Adicionar material</button>
