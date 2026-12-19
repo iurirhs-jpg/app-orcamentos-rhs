@@ -94,8 +94,17 @@ const OBS_PADRAO = [
   'Data e horário da execução serão combinados previamente.',
 ].join('\n');
 
+// Mensagens prontas do WhatsApp. Editáveis em Empresa; em branco, vale o texto daqui.
+const MSGS_PADRAO = {
+  msgOrc: 'Olá, {nome}! Segue o seu orçamento da {empresa}: {total}, válido até {validade}. Para aprovar, é só responder SIM aqui.',
+  msgLembrete: 'Olá, {nome}! Passando para saber se conseguiu ver o orçamento de {total}. Para aprovar, é só responder SIM. Qualquer dúvida, estou à disposição.',
+  msgOSAgenda: 'Olá, {nome}! Segue a ordem de serviço {numero} da {empresa}. Agendamento: {quando}. Qualquer mudança, é só me avisar por aqui.',
+  msgOSFim: 'Olá, {nome}! Serviço concluído. Segue a ordem de serviço {numero} da {empresa}. Obrigado pela preferência!',
+};
+const ROTULOS_MSG = { msgOrc: 'Ao enviar o orçamento', msgLembrete: 'Ao lembrar do orçamento', msgOSAgenda: 'Ao enviar o agendamento da OS', msgOSFim: 'Ao enviar a OS concluída' };
+
 function configPadrao() {
-  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO };
+  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', ...MSGS_PADRAO };
 }
 function bancoNovo() {
   return {
@@ -146,12 +155,27 @@ function novoOrcamento() {
 const achar = id => db.orcamentos.find(o => o.id === id) || db.ordens.find(o => o.id === id);
 const ordemDe = o => db.ordens.find(x => x.orcamentoId === o.id);
 
-function mensagemPadrao(o) {
-  if (o.tipo === 'os') return mensagemOS(o);
-  const nome = primeiroNome(o.cliente.nome);
-  return `Olá${nome ? ', ' + nome : ''}! Segue o seu orçamento da ${db.config.nome || 'RHS'}: ${brl(totais(o).total)}, válido até ${dataBR(validoAte(o)).slice(0, 5)}. Para aprovar, é só responder SIM aqui.`;
+function preencher(chave, o) {
+  const v = {
+    empresa: db.config.nome || 'RHS', total: brl(totais(o).total), numero: numPDF(o),
+    validade: o.tipo === 'os' ? '' : dataBR(validoAte(o)).slice(0, 5), quando: o.agendaData ? agendaTexto(o) : 'data a combinar',
+  };
+  const nome = primeiroNome(o.cliente.nome), modelo = String(db.config[chave] || '').trim() || MSGS_PADRAO[chave];
+  return modelo.replace(/,?[ ]?\{nome\}/g, m => nome ? m.replace('{nome}', () => nome) : '').replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
+const mensagemPadrao = o => preencher(o.tipo !== 'os' ? 'msgOrc' : o.status === 'concluida' ? 'msgOSFim' : 'msgOSAgenda', o);
 const foneWhats = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d; };
+/* Abre a conversa do cliente já com o texto. No Android dá para escolher o aplicativo (Business ou comum);
+   se ele não estiver instalado, o Chrome cai no link wa.me. */
+function linkConversa(tel, texto) {
+  const web = linkWhats(tel, texto);
+  const fone = foneWhats(tel), pacote = db.config.whats === 'comum' ? 'com.whatsapp' : 'com.whatsapp.w4b';
+  return `intent://send?${fone ? `phone=${fone}&` : ''}text=${encodeURIComponent(texto)}#Intent;scheme=whatsapp;package=${pacote};S.browser_fallback_url=${encodeURIComponent(web)};end`;
+}
+function abrirWhats(tel, texto) {
+  if (/Android/i.test(navigator.userAgent)) location.href = linkConversa(tel, texto);
+  else window.open(linkWhats(tel, texto), '_blank');
+}
 const linkWhats = (tel, texto) => `https://wa.me/${foneWhats(tel)}?text=${encodeURIComponent(texto)}`;
 
 /* ---------- navegação ---------- */
@@ -318,7 +342,8 @@ function vEditar(o) {
         <span class="hr">${o.cliente.telefone ? esc(o.cliente.telefone) : 'sem telefone'}</span>
       </div>
     </div>
-    <button class="zap" data-acao="compartilhar">${ic('chat')}Enviar pelo WhatsApp</button>
+    <button class="zap" data-acao="compartilhar">${ic('share')}Enviar PDF com a mensagem</button>
+    <button class="btn sh larga" data-acao="conversa">${ic('chat')}Abrir conversa só com a mensagem</button>
     <div class="sec2"><button class="btn sh" data-acao="ver">${ic('eye')}Ver PDF</button><button class="btn sh" data-acao="baixar">${ic('download')}Baixar PDF</button></div>
     <div class="bloco sh">
       <h3>Situação</h3><p>Marque quando o cliente responder.</p>
@@ -374,6 +399,13 @@ function vConfig() {
       <label>Validade (dias)</label><input data-cfg="validade" type="number" inputmode="numeric" min="1" value="${c.validade}">
       <label>Forma de pagamento</label><textarea data-cfg="pagamento" rows="2" placeholder="ex.: Pix na conclusão">${esc(c.pagamento)}</textarea>
       <label>Observações (uma por linha)</label><textarea data-cfg="obs" rows="6" placeholder="ex.: Garantia de 90 dias na mão de obra.">${esc(c.obs)}</textarea>
+    </div>
+    <div class="bloco sh">
+      <h3>WhatsApp e mensagens prontas</h3>
+      <label>Abrir as conversas no</label>
+      <select data-cfg="whats"><option value="business"${c.whats !== 'comum' ? ' selected' : ''}>WhatsApp Business</option><option value="comum"${c.whats === 'comum' ? ' selected' : ''}>WhatsApp comum</option></select>
+      ${Object.entries(ROTULOS_MSG).map(([k, r]) => `<label>${r}</label><textarea data-cfg="${k}" rows="4">${esc(c[k])}</textarea>`).join('')}
+      <p class="dica">O app troca sozinho: {nome}, {total}, {numero}, {validade}, {quando} e {empresa}. Para voltar ao texto original, apague tudo.</p>
     </div>
     <div class="bloco sh">
       <h3>Cópia de segurança</h3>
@@ -460,9 +492,7 @@ document.addEventListener('click', async e => {
   if (d.fechar !== undefined) { fecharModal(); return render(); }
   if (d.lembrar) {
     const o = achar(d.lembrar);
-    const nome = primeiroNome(o.cliente.nome);
-    const txt = `Olá${nome ? ', ' + nome : ''}! Passando para saber se conseguiu ver o orçamento de ${brl(totais(o).total)}. Para aprovar, é só responder SIM. Qualquer dúvida, estou à disposição.`;
-    return window.open(linkWhats(o.cliente.telefone, txt), '_blank');
+    return abrirWhats(o.cliente.telefone, preencher('msgLembrete', o));
   }
   const o = achar(atualId);
   if (d.etapa && o) {
@@ -505,6 +535,7 @@ document.addEventListener('click', async e => {
     case 'ver': return verPDF(o, b);
     case 'baixar': return comBotao(b, async () => baixar(await gerarPDF(o), nomeArquivo(o)));
     case 'compartilhar': return compartilhar(o, b);
+    case 'conversa': return abrirWhats(o.cliente.telefone, o.mensagem || mensagemPadrao(o));
   }
 });
 
@@ -548,12 +579,14 @@ async function compartilhar(o, b) {
   const arquivo = new File([blob], nomeArquivo(o), { type: 'application/pdf' });
   const texto = o.mensagem || mensagemPadrao(o);
   const marcarEnviado = () => { if (o.status === 'rascunho') { o.status = 'enviado'; o.enviadoEm = hojeISO(); salvar(); render(); } };
+  // O WhatsApp nem sempre aproveita o texto que vai junto com um PDF. A cópia deixa a mensagem pronta para colar.
+  try { navigator.clipboard.writeText(texto).then(() => aviso('Mensagem copiada: se não aparecer, é só colar'), () => {}); } catch { }
   if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo], text: texto }); marcarEnviado(); }
     catch (err) { if (err.name !== 'AbortError') { baixar(blob, arquivo.name); aviso('PDF baixado'); } }
   } else {
     baixar(blob, arquivo.name); aviso('PDF baixado — anexe no WhatsApp');
-    if (o.cliente.telefone) window.open(linkWhats(o.cliente.telefone, texto), '_blank');
+    if (o.cliente.telefone) abrirWhats(o.cliente.telefone, texto);
     marcarEnviado();
   }
 }

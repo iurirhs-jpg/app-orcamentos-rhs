@@ -23,12 +23,6 @@ function novaOS(orc) {
   db.ordens.unshift(o); salvar();
   return o;
 }
-function mensagemOS(o) {
-  const nome = primeiroNome(o.cliente.nome), ola = `Olá${nome ? ', ' + nome : ''}!`, emp = db.config.nome || 'RHS';
-  if (o.status === 'concluida') return `${ola} Serviço concluído. Segue a ordem de serviço ${numPDF(o)} da ${emp}. Obrigado pela preferência!`;
-  return `${ola} Segue a ordem de serviço ${numPDF(o)} da ${emp}${o.agendaData ? ', agendada para ' + agendaTexto(o) : ''}.`;
-}
-
 /* A assinatura vale para o que estava escrito na hora. Se a OS mudar depois, precisa assinar de novo. */
 const conteudoOS = o => JSON.stringify([o.cliente, o.servicos, o.materiais, o.desconto, o.agendaData, o.agendaHora, o.tecnico, o.problema, o.relatorio, o.inicio, o.termino, o.garantia, o.mostrarValores]);
 const assinaturaVale = o => !!o.assinatura && o.assinatura.base === conteudoOS(o);
@@ -135,7 +129,8 @@ function vOS(o) {
         <div class="quadro"><canvas class="assin" id="assin-tela" aria-label="Área para assinar com o dedo"></canvas></div>
         <div class="linha-btns"><button class="btn borda" data-os="limpar">Limpar</button><button class="btn prim" data-os="salvar-assin">${ic('check')}Assinado</button></div>`}
     </div>
-    <button class="zap" data-acao="compartilhar">${ic('chat')}Enviar OS pelo WhatsApp</button>
+    <button class="zap" data-acao="compartilhar">${ic('share')}Enviar PDF com a mensagem</button>
+    <button class="btn sh larga" data-acao="conversa">${ic('chat')}Abrir conversa só com a mensagem</button>
     <div class="sec2"><button class="btn sh" data-acao="ver">${ic('eye')}Ver PDF</button><button class="btn sh" data-acao="baixar">${ic('download')}Baixar PDF</button></div>`;
 }
 
