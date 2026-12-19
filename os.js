@@ -129,6 +129,7 @@ function vOS(o) {
         <div class="quadro"><canvas class="assin" id="assin-tela" aria-label="Área para assinar com o dedo"></canvas></div>
         <div class="linha-btns"><button class="btn borda" data-os="limpar">Limpar</button><button class="btn prim" data-os="salvar-assin">${ic('check')}Assinado</button></div>`}
     </div>
+    <p class="assin-sit${vale ? ' ok' : ''}" id="assin-sit">${textoAssinatura(o)}</p>
     <button class="zap" data-acao="compartilhar">${ic('share')}Enviar PDF com a mensagem</button>
     <button class="btn sh larga" data-acao="conversa">${ic('chat')}Abrir conversa só com a mensagem</button>
     <div class="sec2"><button class="btn sh" data-acao="ver">${ic('eye')}Ver PDF</button><button class="btn sh" data-acao="baixar">${ic('download')}Baixar PDF</button></div>
@@ -158,16 +159,25 @@ function prepararAssinatura() {
   const marcaCaixa = (a, b) => { const q = traco.caixa ||= [a, b, a, b]; q[0] = Math.min(q[0], a); q[1] = Math.min(q[1], b); q[2] = Math.max(q[2], a); q[3] = Math.max(q[3], b); };
   c.onpointerdown = e => { traco.ativo = true; try { c.setPointerCapture(e.pointerId); } catch { } const [a, b] = ponto(e); x.beginPath(); x.moveTo(a, b); marcaCaixa(a, b); };
   c.onpointermove = e => { if (!traco.ativo) return; const [a, b] = ponto(e); x.lineTo(a, b); x.stroke(); traco.desenhou = true; marcaCaixa(a, b); };
-  c.onpointerup = c.onpointercancel = () => { traco.ativo = false; };
+  // Levantou o dedo: já fica guardada e vai para o PDF. O botão "Assinado" só fecha o quadro.
+  c.onpointerup = c.onpointercancel = () => { traco.ativo = false; if (traco.desenhou) { guardarAssinatura(achar(atualId)); situacaoAssinatura(); } };
 }
-function salvarAssinatura(o) {
-  if (!traco?.desenhou) return aviso('Falta assinar');
+function guardarAssinatura(o) {
   // Guarda só o pedaço desenhado, menor, para não encher a memória do aparelho.
   const f = 14, [x1, y1, x2, y2] = traco.caixa, w = x2 - x1 + 2 * f, h = y2 - y1 + 2 * f, k = Math.min(1, 600 / w);
   const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
   c.getContext('2d').drawImage(traco.c, x1 - f, y1 - f, w, h, 0, 0, c.width, c.height);
   o.assinatura = { img: c.toDataURL('image/png'), nome: $('#assin-nome').value.trim(), em: agoraLocal(), base: conteudoOS(o) };
-  salvar(); render(); aviso('Assinatura salva');
+  salvar();
+}
+function salvarAssinatura(o) {
+  if (!traco?.desenhou) return aviso('Falta assinar');
+  guardarAssinatura(o); render(); aviso('Assinatura salva');
+}
+const textoAssinatura = o => assinaturaVale(o) ? `${ic('check')}A assinatura do cliente vai no PDF.` : `${ic('edit')}O PDF vai sem a assinatura do cliente.`;
+function situacaoAssinatura() {
+  const e = $('#assin-sit'), o = achar(atualId); if (!e) return;
+  e.innerHTML = textoAssinatura(o); e.classList.toggle('ok', assinaturaVale(o));
 }
 
 /* ---------- eventos ---------- */
@@ -188,8 +198,10 @@ document.addEventListener('click', e => {
     case 'terminar': {
       const falta = o.servicos.filter(s => !s.feito).length;
       if (o.status === 'andamento') {
+        const valia = assinaturaVale(o);
         if (falta && !confirm(`${falta === 1 ? 'Falta marcar 1 serviço' : `Faltam marcar ${falta} serviços`}. Terminar assim mesmo?`)) return;
         o.status = 'concluida'; o.termino ||= agoraLocal();
+        if (valia) o.assinatura.base = conteudoOS(o); // assinou antes de Terminar: o horário posto pelo app não anula
       }
       return passo(3);
     }
@@ -198,7 +210,7 @@ document.addEventListener('click', e => {
     case 'cancelar': if (confirm('Cancelar esta ordem de serviço?')) { o.status = 'cancelada'; salvar(); render(); } return;
     case 'reabrir': o.status = o.termino ? 'concluida' : o.inicio ? 'andamento' : 'aberta'; return passo(passoDe(o));
     case 'reassinar': o.assinatura = null; salvar(); return render();
-    case 'limpar': if (traco) { traco.x.clearRect(0, 0, traco.c.width, traco.c.height); traco.desenhou = false; traco.caixa = null; } return;
+    case 'limpar': if (traco) { traco.x.clearRect(0, 0, traco.c.width, traco.c.height); traco.desenhou = false; traco.caixa = null; } o.assinatura = null; salvar(); return situacaoAssinatura();
     case 'salvar-assin': return salvarAssinatura(o);
     case 'excluir': if (confirm(`Excluir a ${numPDF(o)}?`)) { db.ordens = db.ordens.filter(x => x !== o); salvar(); history.back(); } return;
   }
@@ -209,7 +221,11 @@ document.addEventListener('change', e => {
   if (el.matches('[data-os-valores]')) { o.mostrarValores = el.checked; salvar(); return render(); }
   if (el.matches('[data-f^="agenda"]')) return setTimeout(render, 0); // atualiza o rodapé
   // Mudou algo numa OS já assinada: troca a assinatura antiga pelo aviso.
-  if (etapaOS === 3 && o.assinatura && !assinaturaVale(o) && $('img.assin')) setTimeout(render, 0);
+  if (etapaOS === 3 && o.assinatura && !assinaturaVale(o) && ($('img.assin') || traco?.desenhou)) setTimeout(render, 0);
+});
+document.addEventListener('input', e => {
+  const o = achar(atualId);
+  if (e.target.id === 'assin-nome' && traco?.desenhou && o?.assinatura) { o.assinatura.nome = e.target.value.trim(); salvar(); }
 });
 
 /* ---------- PDF ---------- */

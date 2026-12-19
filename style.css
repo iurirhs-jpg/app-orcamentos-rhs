@@ -331,3 +331,7 @@ label.rasc.todos { background: none; padding: 4px 14px; }
 .rasc-pe { padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); }
 .perigo-cheio { width: 100%; height: 54px; background: var(--nao); color: #fff; }
 .perigo-cheio:disabled { background: #EEE9DE; color: var(--cinza); }
+/* ---------- situação da assinatura, acima do envio ---------- */
+.assin-sit { display: flex; align-items: center; gap: 8px; margin: 16px 2px 10px; font-size: 14px; font-weight: 700; color: var(--cinza); }
+.assin-sit.ok { color: var(--verde); }
+.assin-sit + .zap { margin-top: 0; }
