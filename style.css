@@ -68,7 +68,7 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .lembrar .bt { margin-left: auto; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--azul-suave); color: var(--azul); font-weight: 700; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; border: 0; }
 .vazio { text-align: center; color: var(--cinza); padding: 28px 10px; font-size: 14px; }
 
-.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(76px + env(safe-area-inset-bottom)); padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--branco); display: grid; grid-template-columns: repeat(3, 1fr); box-shadow: 0 -8px 24px -12px rgba(7,21,45,.15); }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(76px + env(safe-area-inset-bottom)); padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--branco); display: grid; grid-template-columns: repeat(4, 1fr); box-shadow: 0 -8px 24px -12px rgba(7,21,45,.15); }
 .nav[hidden] { display: none; }
 .nav button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--cinza2); background: none; border: 0; }
 .nav .ib { width: 60px; height: 32px; border-radius: 99px; display: grid; place-items: center; font-size: 22px; }
@@ -130,8 +130,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); bord
 .qty .b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--creme); border: 1.5px solid var(--linha); }
 .qty .b.p { background: var(--navy); color: #fff; border-color: var(--navy); }
 .qty input { width: 46px; text-align: center; font-size: 16px; font-weight: 800; border: 0; padding: 4px 0; background: none; }
-.svc .r2 .un { font-size: 12.5px; color: var(--cinza); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
-.svc .r2 .un input { width: 84px; padding: 6px 8px; font-size: 14px; border-radius: 10px; }
+.svc .r2 .un { min-width: 0; flex: 0 1 auto; font-size: 12.5px; color: var(--cinza); display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.svc .r2 .un input { width: 84px; min-width: 48px; flex: 0 1 84px; padding: 6px 8px; font-size: 14px; border-radius: 10px; }
 .svc .r2 .t { margin-left: auto; font-size: 16px; font-weight: 800; white-space: nowrap; }
 .addc { margin-top: 10px; width: 100%; height: 52px; border-radius: 18px; border: 2px dashed #DCD3C2; background: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14.5px; font-weight: 700; color: var(--navy2); }
 .sub { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 2px 0; font-size: 15px; font-weight: 800; }
@@ -225,3 +225,43 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); bord
 .vz-it > b { font-size: 14px; white-space: nowrap; }
 .vz-ok { width: 100%; margin-top: 14px; height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .vz-ok[disabled] { opacity: .4; }
+
+/* ---------- ordem de serviço ---------- */
+.gera-os { width: 100%; margin-top: 12px; }
+.ava.aberta, .pill.aberta { background: var(--azul-suave); color: var(--azul); }
+.ava.andamento, .pill.andamento { background: var(--am-suave); color: #5A4500; }
+.ava.concluida, .pill.concluida { background: var(--verde-suave); color: var(--verde); }
+.ava.cancelada, .pill.cancelada { background: var(--nao-suave); color: var(--nao); }
+.prog { display: flex; gap: 4px; margin-top: 10px; }
+.prog i { flex: 1; height: 5px; border-radius: 9px; background: #EEE9DE; }
+.prog i.f { background: var(--verde); } .prog i.n { background: var(--amarelo); }
+.passo { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; color: var(--cinza); font-weight: 600; }
+.passo b { color: var(--navy); }
+.foot b.peq { font-size: 19px; }
+.larga { width: 100%; margin-top: 12px; }
+.cron { background: var(--navy); color: #fff; border-radius: 20px; padding: 14px 16px; margin-top: 14px; display: flex; align-items: center; gap: 12px; }
+.cron small { display: block; font-size: 12px; color: #B9C3D6; }
+.cron b { font-size: 21px; font-weight: 800; }
+.cron .i { color: var(--amarelo); font-size: 26px; }
+.chk { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: var(--branco); border-radius: 18px; padding: 13px 14px; margin-top: 10px; }
+.chk .q { width: 28px; height: 28px; border-radius: 9px; border: 2px solid #D6CEBF; display: grid; place-items: center; font-size: 17px; color: #fff; flex: none; }
+.chk.f .q { background: var(--verde); border-color: var(--verde); }
+.chk .nm { min-width: 0; }
+.chk b { display: block; font-size: 14.5px; }
+.chk small { font-size: 12.5px; color: var(--cinza); }
+.chk .r { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--cinza); white-space: nowrap; }
+.res { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding-top: 9px; }
+.res span { flex: 1; min-width: 0; }
+.res b { white-space: nowrap; }
+.res .i { color: var(--cinza2); font-size: 16px; }
+.res.f .i { color: var(--verde); }
+.res.tot { font-size: 16px; font-weight: 800; margin-top: 8px; border-top: 1px dashed var(--linha); }
+.bloco label.chave { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--linha); font-size: 14px; font-weight: 700; color: var(--navy); }
+.chave input { width: 24px; height: 24px; flex: none; accent-color: var(--navy); }
+.quadro { position: relative; margin-top: 10px; }
+.quadro::after { content: ''; position: absolute; left: 24px; right: 24px; bottom: 40px; border-top: 1.5px dashed #D6CEBF; pointer-events: none; }
+.assin { width: 100%; border: 1.5px solid var(--linha); border-radius: 18px; background: #fff; display: block; }
+img.assin { height: 120px; object-fit: contain; margin-top: 10px; }
+canvas.assin { height: 190px; touch-action: none; }
+.btn.borda { border: 1.5px solid var(--linha); }
+.alerta, .bloco .alerta { background: var(--nao-suave); color: var(--nao); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 600; margin: 12px 0 0; }

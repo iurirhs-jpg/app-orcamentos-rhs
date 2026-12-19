@@ -264,7 +264,7 @@ function desenharLido() {
 
 function aplicarVoz() {
   const l = voz.lido; if (!l) return;
-  let o = tela === 'editar' ? achar(atualId) : null;
+  let o = tela === 'editar' || tela === 'os' ? achar(atualId) : null;
   const novo = !o;
   if (novo) o = novoOrcamento();
   if (l.cliente) o.cliente.nome = l.cliente;

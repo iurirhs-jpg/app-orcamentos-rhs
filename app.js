@@ -21,7 +21,7 @@ const dataExtenso = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR
 const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + (Number(n) || 0)); return d.toISOString().slice(0, 10); };
 const diasDesde = iso => iso ? Math.max(0, Math.round((new Date(hojeISO() + 'T12:00:00') - new Date(iso + 'T12:00:00')) / 864e5)) : 0;
 const num = o => `${o.data.slice(0, 4)}-${String(o.numero).padStart(3, '0')}`;
-const numPDF = o => 'RHS-' + num(o);
+const numPDF = o => (o.tipo === 'os' ? 'OS-' : 'RHS-') + num(o);
 const validoAte = o => somaDias(o.data, o.validade);
 const primeiroNome = s => String(s || '').trim().split(/\s+/)[0] || '';
 const iniciais = s => { const p = String(s || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
@@ -50,6 +50,7 @@ const ICONES = {
   drop: '<path d="M12 2.7 6.3 8.3a8 8 0 1 0 11.4 0z"/>', toggle: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="8" cy="12" r="2"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   ruler: '<path d="M21.3 15.3 8.7 2.7a1 1 0 0 0-1.4 0L2.7 7.3a1 1 0 0 0 0 1.4l12.6 12.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="m7.5 10.5 2-2M10.5 13.5l2-2M13.5 16.5l2-2"/>',
+  clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 12l2 2 4-4M9 17.5h6"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 5-2 7M14 12c4 0 7 1 7 4s-5 2-7-2M12 14c0 4-1 7-4 7s-2-5 2-7M10 12c-4 0-7-1-7-4s5-2 7 2"/>',
@@ -108,7 +109,8 @@ function bancoNovo() {
 let db;
 try { db = JSON.parse(localStorage.getItem(CHAVE)); } catch { db = null; }
 if (!db || !db.config) db = bancoNovo();
-db.config = { ...configPadrao(), ...db.config };
+const completar = b => { b.config = { ...configPadrao(), ...b.config }; b.ordens ||= []; b.seqOS ||= 1; return b; };
+completar(db);
 const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify(db)); }
   catch { aviso('Não deu para salvar no aparelho (memória cheia?)'); }
@@ -141,9 +143,11 @@ function novoOrcamento() {
   db.orcamentos.unshift(o); salvar();
   return o;
 }
-const achar = id => db.orcamentos.find(o => o.id === id);
+const achar = id => db.orcamentos.find(o => o.id === id) || db.ordens.find(o => o.id === id);
+const ordemDe = o => db.ordens.find(x => x.orcamentoId === o.id);
 
 function mensagemPadrao(o) {
+  if (o.tipo === 'os') return mensagemOS(o);
   const nome = primeiroNome(o.cliente.nome);
   return `Olá${nome ? ', ' + nome : ''}! Segue o seu orçamento da ${db.config.nome || 'RHS'}: ${brl(totais(o).total)}, válido até ${dataBR(validoAte(o)).slice(0, 5)}. Para aprovar, é só responder SIM aqui.`;
 }
@@ -161,20 +165,24 @@ function ir(t, id) {
 }
 window.addEventListener('popstate', () => {
   const t = location.hash.slice(1) || 'lista';
-  tela = (t === 'editar' && !achar(atualId)) ? 'lista' : (['lista', 'editar', 'catalogo', 'config'].includes(t) ? t : 'lista');
+  const at = achar(atualId);
+  tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'config'].includes(t) ? t : 'lista');
   fecharModal(); render();
 });
 
 function render() {
   const app = $('#app');
   const nav = $('#nav');
-  nav.hidden = tela === 'editar';
-  document.body.classList.toggle('sem-nav', tela === 'editar');
+  const editando = tela === 'editar' || tela === 'os';
+  nav.hidden = editando;
+  document.body.classList.toggle('sem-nav', editando);
   nav.querySelectorAll('button').forEach(b => {
     b.classList.toggle('on', b.dataset.ir === tela);
-    b.querySelector('.ib').innerHTML = ic({ lista: 'file', catalogo: 'zap', config: 'building' }[b.dataset.ir]);
+    b.querySelector('.ib').innerHTML = ic({ lista: 'file', ordens: 'clip', catalogo: 'zap', config: 'building' }[b.dataset.ir]);
   });
   if (tela === 'editar') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vEditar(o); if (etapa === 3) miniatura(o); }
+  else if (tela === 'os') { app.innerHTML = vOS(achar(atualId)); prepararAssinatura(); }
+  else if (tela === 'ordens') app.innerHTML = vOrdens();
   else if (tela === 'catalogo') app.innerHTML = vCatalogo();
   else if (tela === 'config') app.innerHTML = vConfig();
   else app.innerHTML = vLista();
@@ -199,6 +207,7 @@ function cartao(o) {
       <span class="rt"><b>${brl(t.total)}</b>${o.status === 'enviado' ? '' : `<span class="pill ${o.status}">${o.status === 'aprovado' ? ic('check') : o.status === 'rascunho' ? ic('edit') : ''}${STATUS[o.status]}</span>`}</span>
     </button>
     ${o.status === 'enviado' ? `<div class="lembrar">${ic('clock')}${dias ? `Sem resposta há ${dias} dia${dias > 1 ? 's' : ''}` : 'Aguardando resposta'}<button class="bt" data-lembrar="${o.id}">${ic('chat')}Lembrar</button></div>` : ''}
+    ${o.status === 'aprovado' && !ordemDe(o) ? `<div class="lembrar">${ic('clip')}Próximo passo<button class="bt" data-os="gerar" data-id="${o.id}">${ic('clip')}Gerar OS</button></div>` : ''}
   </div>`;
 }
 function vLista() {
@@ -232,6 +241,7 @@ function vSteps() {
 }
 
 function vItens(o, lista) {
+  const os = o.tipo === 'os', semValor = os && !o.mostrarValores;
   return o[lista].map((it, i) => `
     <div class="svc sh">
       <div class="r1">
@@ -244,8 +254,8 @@ function vItens(o, lista) {
       </div>
       <div class="r2">
         <div class="qty"><button class="b" data-qtd="-1" data-l="${lista}" data-i="${i}" aria-label="Menos">${ic('minus')}</button><input data-l="${lista}" data-i="${i}" data-k="qtd" type="number" inputmode="decimal" min="0" step="any" value="${it.qtd}" aria-label="Quantidade"><button class="b p" data-qtd="1" data-l="${lista}" data-i="${i}" aria-label="Mais">${ic('plus')}</button></div>
-        <span class="un">× R$<input data-l="${lista}" data-i="${i}" data-k="preco" type="number" inputmode="decimal" min="0" step="0.01" value="${it.preco}" aria-label="Valor unitário"></span>
-        <span class="t" data-tot="${lista}-${i}">${brl(it.qtd * it.preco)}</span>
+        ${semValor ? '' : `<span class="un">× R$<input data-l="${lista}" data-i="${i}" data-k="preco" type="number" inputmode="decimal" min="0" step="0.01" value="${it.preco}" aria-label="Valor unitário"></span>
+        <span class="t" data-tot="${lista}-${i}">${brl(it.qtd * it.preco)}</span>`}
       </div>
     </div>`).join('');
 }
@@ -314,6 +324,7 @@ function vEditar(o) {
       <h3>Situação</h3><p>Marque quando o cliente responder.</p>
       <div class="status">${Object.entries(STATUS).map(([k, v]) => `<button class="${o.status === k ? 'on' : ''}" data-status="${k}">${v}</button>`).join('')}</div>
     </div>
+    <button class="btn sh gera-os" data-os="gerar" data-id="${o.id}">${ic('clip')}${ordemDe(o) ? 'Abrir ordem de serviço' : 'Gerar ordem de serviço'}</button>
     <div class="linha-btns"><button class="btn sh" data-acao="duplicar">${ic('copy')}Duplicar</button><button class="btn sh perigo" data-acao="excluir">${ic('trash')}Excluir</button></div>`;
 }
 
@@ -433,7 +444,7 @@ document.addEventListener('change', async e => {
       const novo = JSON.parse(await el.files[0].text());
       if (!novo.config || !Array.isArray(novo.orcamentos)) throw new Error();
       if (!confirm(`Restaurar a cópia com ${novo.orcamentos.length} orçamento(s)? Os dados atuais serão substituídos.`)) return;
-      db = novo; salvar(); render(); aviso('Cópia restaurada');
+      db = completar(novo); salvar(); render(); aviso('Cópia restaurada');
     } catch { aviso('Arquivo inválido'); }
   }
 });
@@ -510,9 +521,10 @@ async function reduzirImagem(arquivo, max) {
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL('image/png');
 }
-const nomeArquivo = o => `Orcamento-RHS-${num(o)}${o.cliente.nome ? '-' + o.cliente.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') : ''}.pdf`;
+const nomeArquivo = o => `${o.tipo === 'os' ? 'Ordem-de-Servico' : 'Orcamento'}-RHS-${num(o)}${o.cliente.nome ? '-' + o.cliente.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') : ''}.pdf`;
 
 function validar(o) {
+  if (o.tipo === 'os') return true;
   if (!o.servicos.length && !o.materiais.length) { aviso('Adicione pelo menos um serviço'); return false; }
   return true;
 }
@@ -613,7 +625,7 @@ async function desenharPaginas(o) {
     if (logo) { ctx.save(); ctx.beginPath(); ctx.arc(M + 30, 76, 30, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, M, 46, 60, 60); ctx.restore(); }
     tx(cfg.nome || 'RHS Soluções Elétricas', xt, 72, { sz: 15, w: 800 });
     tx([cfg.regiao, cfg.instagram && 'Instagram ' + cfg.instagram].filter(Boolean).join(' · '), xt, 90, { sz: 11, cor: C.cinza });
-    tx('Orçamento', U - M, 62, { sz: 11, cor: C.cinza, al: 'right' });
+    tx(o.tipo === 'os' ? 'Ordem de serviço' : 'Orçamento', U - M, 62, { sz: 11, cor: C.cinza, al: 'right' });
     tx(numPDF(o), U - M, 79, { sz: 13, w: 800, al: 'right' });
     tx(dataExtenso(o.data), U - M, 95, { sz: 11, cor: C.cinza, al: 'right' });
     regua(122);
@@ -629,7 +641,12 @@ async function desenharPaginas(o) {
   };
 
   novaPagina();
+  if (o.tipo === 'os') {
+    const folha = { get y() { return y; }, set y(v) { y = v; }, get ctx() { return ctx; }, U, M, CW, FIM, tx, larg, ret, redondo, linhaH, circulo, marca, quebrar, garantir, secao };
+    await corpoOS(o, folha);
+  } else corpoOrcamento();
 
+  function corpoOrcamento() {
   // Saudação
   const nome = primeiroNome(o.cliente.nome);
   tx(nome ? `Olá, ${nome}!` : 'Olá!', M, y + 30, { sz: 34, w: 800 });
@@ -764,6 +781,8 @@ async function desenharPaginas(o) {
       linhas.forEach(l => { tx(l, M, y + 10, { sz: 10, cor: C.cinza }); y += 15.5; });
       y += 4;
     });
+  }
+
   }
 
   // Rodapé de todas as páginas
