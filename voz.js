@@ -17,8 +17,8 @@ const NUMEROS = {
 const SEPARADORES = new Set([',', '.', ';', ':', 'e', 'mais', 'tambem', 'depois', 'alem', 'ai', 'entao']);
 const UNIDADES = { metro: 'm', metros: 'm', m: 'm', ponto: 'ponto', pontos: 'ponto', unidade: 'un', unidades: 'un', peca: 'un', pecas: 'un', circuito: 'circuito', circuitos: 'circuito' };
 const PRECO = new Set(['reais', 'real', 'conto', 'contos', 'pila', 'pilas']);
-const VAZIAS = new Set('de da do das dos a o as os no na nos nas em para pra pro com cada por que eu vou vai fazer ser tem ter preciso precisa quero queria vamos colocar botar ponto pontos unidade unidades metro metros m peca pecas servico servicos eletrico eletrica eletricos ou tipo la aqui isso essa esse num numa ate'.split(' '));
-const LOCAIS = new Set('cozinha sala quarto quartos banheiro banheiros varanda garagem area lavanderia escritorio corredor jardim suite closet sacada churrasqueira piscina entrada fachada externa externo quintal hall copa despensa deposito loja'.split(' '));
+const VAZIAS = new Set('de da do das dos a o as os no na nos nas em para pra pro com cada por que eu vou vai fazer ser tem ter preciso precisa quero queria vamos colocar botar ponto pontos unidade unidades metro metros m peca pecas servico servicos eletrico eletrica eletricos ou tipo la aqui isso essa esse num numa ate desfazer refazer desfiz refiz'.split(' '));
+const LOCAIS = new Set('cozinha sala quarto quartos banheiro banheiros varanda garagem area lavanderia escritorio corredor jardim suite closet sacada churrasqueira piscina entrada fachada externa externo quintal hall copa despensa deposito loja comercio'.split(' '));
 const ENDERECO = new Set(['rua', 'avenida', 'av', 'travessa', 'servidao', 'estrada', 'rodovia', 'alameda', 'endereco']);
 // Palavras faladas que equivalem a palavras do catálogo.
 const SINONIMOS = {
@@ -28,6 +28,7 @@ const SINONIMOS = {
   trocar: 'troca', troco: 'troca', substituir: 'troca', substituicao: 'troca', trocas: 'troca',
   instalar: 'instalacao', instala: 'instalacao', colocar: 'instalacao', novo: 'instalacao', nova: 'instalacao', novos: 'instalacao', novas: 'instalacao',
   montar: 'montagem', passar: 'passagem', idr: 'dr', diagnosticar: 'diagnostico', avaliar: 'visita', avaliacao: 'visita',
+  consertar: 'reparo', conserto: 'reparo', consertos: 'reparo', reparar: 'reparo', emendar: 'emenda',
 };
 const VERBOS = new Set(['troca', 'instal']); // radicais de "troca" e "instalação"
 const VERBO_INICIO = new Set('troca trocar troco substituir instalar instala instalacao colocar montar montagem passar'.split(' '));

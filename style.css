@@ -315,3 +315,8 @@ canvas.assin { height: 190px; touch-action: none; }
 .liga input { appearance: none; -webkit-appearance: none; width: 46px; height: 27px; padding: 0; border: 0; border-radius: 99px; background: #CFC6B5; position: relative; flex: none; }
 .liga input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: left .15s; }
 .liga input:checked { background: var(--verde); } .liga input:checked::after { left: 22px; }
+/* ---------- categorias do catálogo ---------- */
+.cat-sel { margin-top: 8px; padding: 8px 10px; font-size: 14px; color: var(--cinza); }
+.cat-chips { padding-top: 10px; }
+.cat-chips .chip { border: 1.5px solid var(--linha); background: var(--branco); height: 38px; }
+.cat-chips .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }

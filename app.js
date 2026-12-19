@@ -68,6 +68,7 @@ function iconeServico(nome) {
   if (/luz|lumin|led|lustre|arandela|spot|balizador|l[âa]mpada|ilumina/.test(n)) return 'bulb';
   if (/fia[çc][ãa]o|fio|cabo|passagem/.test(n)) return 'ruler';
   if (/visita|diagn/.test(n)) return 'eye';
+  if (/manuten|emenda|reparo|conserto|contato|curto/.test(n)) return 'ajuste';
   return 'zap';
 }
 
@@ -89,7 +90,30 @@ const CATALOGO_PADRAO = [
   ['Instalação de DR / DPS', 'un'],
   ['Montagem de quadro de distribuição', 'un'],
   ['Passagem de fiação', 'm'],
+  ['Manutenção elétrica', 'h'],
+  ['Refazer emenda elétrica', 'un'],
+  ['Correção de mau contato', 'ponto'],
+  ['Reparo de curto ou fuga elétrica', 'un'],
+  ['Revisão com reaperto do quadro', 'un'],
+  ['Troca de fiação danificada', 'm'],
 ];
+const CATEGORIAS = ['Visita', 'Instalação', 'Manutenção elétrica', 'Outros'];
+const simples = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function categoriaDe(nome) {
+  const n = simples(nome);
+  if (/visita|diagnostico/.test(n)) return 'Visita';
+  if (/^(instalacao|montagem|passagem)/.test(n)) return 'Instalação';
+  if (/manuten|emenda|reparo|conserto|correcao|revisao|reaperto|troca|curto|mau contato/.test(n)) return 'Manutenção elétrica';
+  return 'Outros';
+}
+/* Uma vez só, em catálogo salvo antes das categorias: classifica o que existe e soma os serviços de manutenção que faltam. */
+function categorizar(b) {
+  if (b.catVersao >= 1) return;
+  b.catalogo.forEach(c => { c.cat ||= categoriaDe(c.nome); });
+  const tem = new Set(b.catalogo.map(c => simples(c.nome)));
+  CATALOGO_PADRAO.slice(-6).forEach(([nome, unidade]) => { if (!tem.has(simples(nome))) b.catalogo.push({ id: uid(), nome, unidade, preco: 0, cat: 'Manutenção elétrica' }); });
+  b.catVersao = 1;
+}
 
 // Condições do orçamento RHS-2026-001, usadas como padrão.
 const OBS_PADRAO = [
@@ -128,14 +152,14 @@ function bancoNovo() {
 let db;
 try { db = JSON.parse(localStorage.getItem(CHAVE)); } catch { db = null; }
 if (!db || !db.config) db = bancoNovo();
-const completar = b => { b.config = { ...configPadrao(), ...b.config }; b.ordens ||= []; b.seqOS ||= 1; b.retornos ||= []; b.fichas ||= []; return b; };
+const completar = b => { b.config = { ...configPadrao(), ...b.config }; b.ordens ||= []; b.seqOS ||= 1; b.retornos ||= []; b.fichas ||= []; b.catalogo ||= []; categorizar(b); return b; };
 completar(db);
 const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify(db)); }
   catch { aviso('Não deu para salvar no aparelho (memória cheia?)'); }
 };
 
-let tela = 'lista', atualId = null, filtro = '', etapa = 1;
+let tela = 'lista', atualId = null, filtro = '', etapa = 1, catSel = '';
 
 function aviso(msg) {
   const a = $('#aviso'); a.textContent = msg; a.hidden = false;
@@ -375,19 +399,21 @@ function vCatalogo() {
     <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
     <div class="regua" style="margin-top:12px"></div>
     <div class="hi"><small>Preço fixo de cada serviço</small><h1>Serviços e preços</h1></div>
-    <div class="bloco sh">
-      <p class="dica" style="margin:0 0 4px">O preço entra sozinho no orçamento e pode ser mudado lá. Unidade: ponto, un, m, visita ou h. No PDF sai “2 pontos”, “10 m”.</p>
-      ${db.catalogo.map((c, i) => `
+    <p class="dica">O preço entra sozinho no orçamento e pode ser mudado lá. Unidade: ponto, un, m, visita ou h. No PDF sai “2 pontos”, “10 m”.</p>
+    ${CATEGORIAS.map(cat => {
+      const l = db.catalogo.map((c, i) => [c, i]).filter(([c]) => c.cat === cat);
+      return `<div class="sub">${cat}<span>${l.length || ''}</span></div><div class="bloco sh">${l.map(([c, i]) => `
         <div class="cat-item">
-          <input data-c="${i}" data-k="nome" value="${esc(c.nome)}" placeholder="Nome do serviço">
+          <input data-c="${i}" data-k="nome" value="${esc(c.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
           <div class="cat-nums">
             <div><small>Unidade</small><input data-c="${i}" data-k="unidade" value="${esc(c.unidade)}"></div>
             <div><small>Preço (R$)</small><input data-c="${i}" data-k="preco" type="number" inputmode="decimal" min="0" step="0.01" value="${c.preco || ''}" placeholder="0,00"></div>
             <button class="x" data-remcat="${i}" aria-label="Remover">${ic('trash')}</button>
           </div>
+          <select class="cat-sel" data-c="${i}" data-k="cat" aria-label="Categoria">${CATEGORIAS.map(k => `<option${k === c.cat ? ' selected' : ''}>${k}</option>`).join('')}</select>
         </div>`).join('')}
-      <div class="linha-btns"><button class="btn prim" data-acao="addcat">${ic('plus')}Serviço</button></div>
-    </div>`;
+        <button class="addc" style="margin-top:${l.length ? 10 : 0}px" data-acao="addcat" data-cat="${cat}">${ic('plus')}Serviço em ${cat}</button></div>`;
+    }).join('')}`;
 }
 
 function vConfig() {
@@ -439,19 +465,19 @@ function abrirCatalogo() {
   const m = $('#modal');
   m.innerHTML = `<div class="folha">
     <header><h3>Adicionar serviço</h3><button class="btn prim" data-fechar>Pronto</button></header>
-    <div class="corpo"><input type="search" placeholder="Buscar" data-buscacat><div id="cat-lista"></div></div>
+    <div class="corpo"><input type="search" placeholder="Buscar" data-buscacat><div class="chips cat-chips">${['Tudo', ...CATEGORIAS.filter(k => db.catalogo.some(c => c.cat === k))].map((k, i) => `<button class="chip" data-catsel="${i ? k : ''}">${k}</button>`).join('')}</div><div id="cat-lista"></div></div>
   </div>`;
-  m.hidden = false;
+  m.hidden = false; catSel = '';
   listarCatalogo('');
 }
 function listarCatalogo(f) {
-  f = f.toLowerCase();
-  $('#cat-lista').innerHTML = `<button class="escolha" data-add="servicos"><span>${ic('edit')} Serviço avulso</span><span class="sem">digitar</span></button>` + db.catalogo
-    .map((c, i) => [c, i]).filter(([c]) => c.nome.toLowerCase().includes(f))
-    .map(([c, i]) => `<button class="escolha" data-pegar="${i}"><span>${esc(c.nome)}</span><span class="${Number(c.preco) ? '' : 'sem'}">${Number(c.preco) ? brl(c.preco) + (c.unidade && c.unidade !== 'un' ? '/' + esc(c.unidade) : '') : 'sem preço'}</span></button>`)
-    .join('');
-}
-function fecharModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+  f = simples(f);
+  document.querySelectorAll('[data-catsel]').forEach(b => b.classList.toggle('on', b.dataset.catsel === catSel));
+  const linha = ([c, i]) => `<button class="escolha" data-pegar="${i}"><span>${esc(c.nome)}</span><span class="${Number(c.preco) ? '' : 'sem'}">${Number(c.preco) ? brl(c.preco) + (c.unidade && c.unidade !== 'un' ? '/' + esc(c.unidade) : '') : 'sem preço'}</span></button>`;
+  const achados = db.catalogo.map((c, i) => [c, i]).filter(([c]) => (!catSel || c.cat === catSel) && (simples(c.nome).includes(f) || simples(c.cat).includes(f)));
+  $('#cat-lista').innerHTML = `<button class="escolha" data-add="servicos"><span>${ic('edit')} Serviço avulso</span><span class="sem">digitar</span></button>`
+    + CATEGORIAS.map(cat => { const l = achados.filter(([c]) => c.cat === cat); return l.length ? `<div class="grp">${cat}</div>${l.map(linha).join('')}` : ''; }).join('');
+}function fecharModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 
 /* ---------- eventos ---------- */
 function setCaminho(obj, caminho, v) { const p = caminho.split('.'); const ult = p.pop(); p.reduce((a, k) => a[k], obj)[ult] = v; }
@@ -470,7 +496,7 @@ document.addEventListener('input', e => {
   if (d.filtro !== undefined) { filtro = el.value; const pos = el.selectionStart; render(); const b = $('[data-filtro]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); } return; }
   if (d.buscacat !== undefined) return listarCatalogo(el.value);
   if (d.cfg) { db.config[d.cfg] = val; return salvar(); }
-  if (d.c !== undefined) { db.catalogo[d.c][d.k] = val; return salvar(); }
+  if (d.c !== undefined) { db.catalogo[d.c][d.k] = val; salvar(); if (d.k === 'cat') { render(); aviso('Movido para ' + val); } return; }
   const o = achar(atualId); if (!o) return;
   if (d.l) { o[d.l][d.i][d.k] = val; salvar(); return atualizarTotais(o); }
   if (d.f) {
@@ -518,6 +544,7 @@ document.addEventListener('click', async e => {
     if (n === 3 && etapa !== 3) o.mensagem = mensagemPadrao(o);
     etapa = n; render(); return window.scrollTo(0, 0);
   }
+  if (d.catsel !== undefined) { catSel = d.catsel; return listarCatalogo($('[data-buscacat]').value); }
   if (d.pegar !== undefined && o) {
     const c = db.catalogo[d.pegar];
     const ja = o.servicos.find(s => s.nome === c.nome && s.preco === c.preco);
@@ -541,7 +568,7 @@ document.addEventListener('click', async e => {
   switch (d.acao) {
     case 'novo': return ir('novo');
     case 'catalogo': return abrirCatalogo();
-    case 'addcat': db.catalogo.push({ id: uid(), nome: '', unidade: 'un', preco: 0 }); salvar(); render(); { const ins = document.querySelectorAll('[data-k="nome"][data-c]'); ins[ins.length - 1]?.focus(); } return;
+    case 'addcat': db.catalogo.push({ id: uid(), nome: '', unidade: 'un', preco: 0, cat: d.cat }); salvar(); render(); $(`[data-k="nome"][data-c="${db.catalogo.length - 1}"]`)?.focus(); return;
     case 'semlogo': db.config.logo = null; salvar(); return render();
     case 'exportar': return baixar(new Blob([JSON.stringify(db)], { type: 'application/json' }), `copia-orcamentos-rhs-${hojeISO()}.json`);
     case 'duplicar': {
