@@ -53,6 +53,9 @@ const ICONES = {
   clip: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 12l2 2 4-4M9 17.5h6"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/>', alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  sorri: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5M9 9.5v.5M15 9.5v.5"/>', ajuste: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
+  fone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
   fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 5-2 7M14 12c4 0 7 1 7 4s-5 2-7-2M12 14c0 4-1 7-4 7s-2-5 2-7M10 12c-4 0-7-1-7-4s5-2 7 2"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n] || ICONES.zap}</svg>`;
@@ -100,11 +103,18 @@ const MSGS_PADRAO = {
   msgLembrete: 'Olá, {nome}! Passando para saber se conseguiu ver o orçamento de {total}. Para aprovar, é só responder SIM. Qualquer dúvida, estou à disposição.',
   msgOSAgenda: 'Olá, {nome}! Segue a ordem de serviço {numero} da {empresa}. Agendamento: {quando}. Qualquer mudança, é só me avisar por aqui.',
   msgOSFim: 'Olá, {nome}! Serviço concluído. Segue a ordem de serviço {numero} da {empresa}. Obrigado pela preferência!',
+  msgPos1: 'Olá, {nome}! Aqui é da {empresa}. Passando para saber se ficou tudo certo com o serviço do dia {dia}. Se notar qualquer coisa, é só me chamar.',
+  msgPos30: 'Olá, {nome}! Aqui é da {empresa}. Já faz um mês do serviço do dia {dia}. Continua tudo funcionando bem?',
+  msgPosGarantia: 'Olá, {nome}! Aqui é da {empresa}. A garantia do serviço vai até {garantia}. Está tudo funcionando? Se precisar, dou uma olhada.',
+  msgPosAno: 'Olá, {nome}! Aqui é da {empresa}. Faz um ano do serviço do dia {dia}. Quer agendar uma revisão da instalação?',
+  msgPosAvulso: 'Olá, {nome}! Aqui é da {empresa}. Passando para saber se está tudo certo na parte elétrica por aí.',
+  msgPosProblema: 'Olá, {nome}! Obrigado por avisar. Vou até aí verificar. Qual o melhor horário para você?',
+  msgPosIndica: 'Que bom, {nome}! Se conhecer alguém que precise de eletricista, pode passar o meu contato. Obrigado pela confiança!',
 };
 const ROTULOS_MSG = { msgOrc: 'Ao enviar o orçamento', msgLembrete: 'Ao lembrar do orçamento', msgOSAgenda: 'Ao enviar o agendamento da OS', msgOSFim: 'Ao enviar a OS concluída' };
 
 function configPadrao() {
-  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', ...MSGS_PADRAO };
+  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', pos1: true, pos30: true, posGarantia: true, posAno: false, ...MSGS_PADRAO };
 }
 function bancoNovo() {
   return {
@@ -118,7 +128,7 @@ function bancoNovo() {
 let db;
 try { db = JSON.parse(localStorage.getItem(CHAVE)); } catch { db = null; }
 if (!db || !db.config) db = bancoNovo();
-const completar = b => { b.config = { ...configPadrao(), ...b.config }; b.ordens ||= []; b.seqOS ||= 1; return b; };
+const completar = b => { b.config = { ...configPadrao(), ...b.config }; b.ordens ||= []; b.seqOS ||= 1; b.retornos ||= []; b.fichas ||= []; return b; };
 completar(db);
 const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify(db)); }
@@ -155,10 +165,10 @@ function novoOrcamento() {
 const achar = id => db.orcamentos.find(o => o.id === id) || db.ordens.find(o => o.id === id);
 const ordemDe = o => db.ordens.find(x => x.orcamentoId === o.id);
 
-function preencher(chave, o) {
+function preencher(chave, o, extra) {
   const v = {
     empresa: db.config.nome || 'RHS', total: brl(totais(o).total), numero: numPDF(o),
-    validade: o.tipo === 'os' ? '' : dataBR(validoAte(o)).slice(0, 5), quando: o.agendaData ? agendaTexto(o) : 'data a combinar',
+    validade: o.tipo === 'os' ? '' : dataBR(validoAte(o)).slice(0, 5), quando: o.agendaData ? agendaTexto(o) : 'data a combinar', ...extra,
   };
   const nome = primeiroNome(o.cliente.nome), modelo = String(db.config[chave] || '').trim() || MSGS_PADRAO[chave];
   return modelo.replace(/,?[ ]?\{nome\}/g, m => nome ? m.replace('{nome}', () => nome) : '').replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
@@ -190,6 +200,7 @@ function ir(t, id) {
 window.addEventListener('popstate', () => {
   const t = location.hash.slice(1) || 'lista';
   const at = achar(atualId);
+  if (['clientes', 'cliente', 'retorno', 'pos'].includes(t)) { tela = (t === 'cliente' && !acharCliente(cliChave)) || (t === 'retorno' && !db.retornos.some(r => r.id === retId)) ? 'clientes' : t; fecharModal(); return render(); }
   tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'config'].includes(t) ? t : 'lista');
   fecharModal(); render();
 });
@@ -197,16 +208,22 @@ window.addEventListener('popstate', () => {
 function render() {
   const app = $('#app');
   const nav = $('#nav');
-  const editando = tela === 'editar' || tela === 'os';
+  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela;
   nav.hidden = editando;
   document.body.classList.toggle('sem-nav', editando);
   nav.querySelectorAll('button').forEach(b => {
-    b.classList.toggle('on', b.dataset.ir === tela);
-    b.querySelector('.ib').innerHTML = ic({ lista: 'file', ordens: 'clip', catalogo: 'zap', config: 'building' }[b.dataset.ir]);
+    b.classList.toggle('on', b.dataset.ir === aba);
+    b.querySelector('.ib').innerHTML = ic({ lista: 'file', ordens: 'clip', clientes: 'user', catalogo: 'zap', config: 'building' }[b.dataset.ir]);
   });
+  const tarefas = tarefasRetorno();
+  if (tarefas) $('[data-ir="clientes"] .ib', nav).insertAdjacentHTML('beforeend', `<em class="bd">${tarefas}</em>`);
   if (tela === 'editar') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vEditar(o); if (etapa === 3) miniatura(o); }
   else if (tela === 'os') { app.innerHTML = vOS(achar(atualId)); prepararAssinatura(); }
   else if (tela === 'ordens') app.innerHTML = vOrdens();
+  else if (tela === 'clientes') app.innerHTML = vClientes();
+  else if (tela === 'cliente') { const c = acharCliente(cliChave); if (!c) return ir('clientes'); app.innerHTML = vCliente(c); }
+  else if (tela === 'retorno') app.innerHTML = vRetorno(db.retornos.find(r => r.id === retId));
+  else if (tela === 'pos') app.innerHTML = vPos();
   else if (tela === 'catalogo') app.innerHTML = vCatalogo();
   else if (tela === 'config') app.innerHTML = vConfig();
   else app.innerHTML = vLista();
@@ -879,5 +896,5 @@ function montarPDF(imgs) {
 
 /* ---------- início ---------- */
 history.replaceState(null, '', '#lista');
-render();
+document.addEventListener('DOMContentLoaded', render); // depois de os.js, clientes.js e voz.js
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

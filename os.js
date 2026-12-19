@@ -77,7 +77,7 @@ function vOS(o) {
   const rodape = (rot, val, bt, acao) => `<div class="foot"><div class="in"><div><small>${rot}</small><b class="peq">${val}</b></div><button class="go" data-os="${acao}">${bt}${ic('arrow')}</button></div></div>`;
 
   if (etapaOS === 1) return `${topo}
-    <div class="ask"><h2>Quando e onde?</h2><p>${numPDF(o)}${o.orcamentoNum ? ' · feita a partir do orçamento ' + esc(o.orcamentoNum) : ''}</p></div>
+    <div class="ask"><h2>Quando e onde?</h2><p>${numPDF(o)}${o.retornoDe ? ' · volta da ' + esc(o.retornoDe) : ''}${o.orcamentoNum ? ' · feita a partir do orçamento ' + esc(o.orcamentoNum) : ''}</p></div>
     <div class="bloco sh"><h3>Agendamento</h3>
       <div class="grade2"><div>${campo('agendaData', 'Data', 'type="date"')}</div><div>${campo('agendaHora', 'Hora', 'type="time"')}</div></div>
       ${campo('tecnico', 'Responsável pelo serviço')}
@@ -131,7 +131,8 @@ function vOS(o) {
     </div>
     <button class="zap" data-acao="compartilhar">${ic('share')}Enviar PDF com a mensagem</button>
     <button class="btn sh larga" data-acao="conversa">${ic('chat')}Abrir conversa só com a mensagem</button>
-    <div class="sec2"><button class="btn sh" data-acao="ver">${ic('eye')}Ver PDF</button><button class="btn sh" data-acao="baixar">${ic('download')}Baixar PDF</button></div>`;
+    <div class="sec2"><button class="btn sh" data-acao="ver">${ic('eye')}Ver PDF</button><button class="btn sh" data-acao="baixar">${ic('download')}Baixar PDF</button></div>
+    ${dicaRetorno(o)}`;
 }
 
 function escolherOrigem() {
