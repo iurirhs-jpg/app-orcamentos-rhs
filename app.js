@@ -597,12 +597,12 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* A luz corre pelo fio do cartão, o "+" vira um raio por meio segundo e só então abre o orçamento (pedido de Iuri, 20/12/2026). */
+/* A luz corre pelo fio do cartão, o "+" vira um raio e só então abre o orçamento: 1,25 s, calmo, a pedido de Iuri (20/12/2026). */
 function raioNovo(b) {
   if (b.classList.contains('raio')) return; // toque duplo não cria dois
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ir('novo');
   b.classList.add('raio'); $('.go', b).insertAdjacentHTML('beforeend', ic('zap'));
-  setTimeout(() => { if (b.isConnected) ir('novo'); }, 620); // saiu da tela antes: não cria
+  setTimeout(() => { if (b.isConnected) ir('novo'); }, 1250); // saiu da tela antes: não cria
 }
 
 /* ---------- utilidades ---------- */

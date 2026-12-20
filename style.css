@@ -405,16 +405,12 @@ body:has(.qd-fo) .aviso { bottom: auto; top: calc(70px + env(safe-area-inset-top
 /* ---------- fio de energia e raio no "+" de Novo orçamento (opção A) ---------- */
 .novo .fio { position: absolute; right: 0; top: 0; width: 328px; height: 100%; overflow: visible; fill: none; stroke: var(--navy); stroke-width: 2.6; stroke-linecap: round; }
 .novo .fio .luz { stroke: #fff; stroke-width: 5; stroke-dasharray: 0 200; opacity: 0; }
-.novo.raio .fio .luz { animation: fio-luz .3s ease-in both; }
-@keyframes fio-luz { 0% { opacity: 1; stroke-dasharray: 26 200; stroke-dashoffset: 26; } 99% { opacity: 1; } 100% { opacity: 0; stroke-dasharray: 26 200; stroke-dashoffset: -100; } }
-.novo.raio .go { animation: raio-luz .42s .2s ease-out both; }
+.novo.raio .fio .luz { animation: fio-luz .7s cubic-bezier(.45,.05,.55,.95) both; }
+@keyframes fio-luz { 0% { opacity: 0; stroke-dasharray: 34 200; stroke-dashoffset: 34; } 15%, 85% { opacity: 1; } 100% { opacity: 0; stroke-dasharray: 34 200; stroke-dashoffset: -100; } }
+.novo.raio .go { animation: raio-luz .75s .55s ease-out both; }
 .novo.raio .go .i { grid-area: 1 / 1; }
-.novo.raio .go .i:first-child { animation: raio-mais .13s .12s ease-in both; }
-.novo.raio .go .i:last-child { width: 30px; height: 30px; fill: currentColor; animation: raio-cai .42s .2s linear both; }
-@keyframes raio-mais { to { transform: rotate(90deg) scale(0); opacity: 0; } }
-@keyframes raio-cai {
-  0% { transform: translateY(-26px) scale(.4); opacity: 0; } 18% { transform: translateY(2px) scale(1.25); opacity: 1; }
-  30% { transform: translateX(-3px) rotate(-14deg) scale(1.1); opacity: .35; } 40% { transform: translateX(3px) rotate(12deg) scale(1.2); opacity: 1; }
-  54% { transform: translateX(-2px) rotate(-9deg) scale(1.1); } 68% { transform: translateX(2px) rotate(7deg) scale(1.15); } 84%, 100% { transform: scale(1.1); opacity: 1; }
-}
-@keyframes raio-luz { 0%, 15% { box-shadow: 0 0 0 0 rgba(7,21,45,.45); } 100% { box-shadow: 0 0 0 16px rgba(7,21,45,0); } }
+.novo.raio .go .i:first-child { animation: raio-mais .32s .38s ease-in-out both; }
+.novo.raio .go .i:last-child { width: 30px; height: 30px; fill: currentColor; animation: raio-cai .6s .56s cubic-bezier(.22,.8,.36,1) both; }
+@keyframes raio-mais { to { transform: rotate(90deg) scale(.2); opacity: 0; } }
+@keyframes raio-cai { 0% { transform: translateY(-14px) scale(.5); opacity: 0; } 55% { transform: translateY(0) scale(1.2); opacity: 1; } 100% { transform: scale(1.1); opacity: 1; } }
+@keyframes raio-luz { 0% { box-shadow: 0 0 0 0 rgba(7,21,45,.4); } 100% { box-shadow: 0 0 0 18px rgba(7,21,45,0); } }
