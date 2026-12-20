@@ -578,7 +578,7 @@ document.addEventListener('click', async e => {
   if (d.status && o) { o.status = d.status; if (d.status === 'enviado' && !o.enviadoEm) o.enviadoEm = hojeISO(); salvar(); return render(); }
   if (d.remcat !== undefined) { if (confirm(`Remover "${db.catalogo[d.remcat].nome}" do catálogo?`)) { db.catalogo.splice(d.remcat, 1); salvar(); render(); } return; }
   switch (d.acao) {
-    case 'novo': return ir('novo');
+    case 'novo': return raioNovo(b);
     case 'catalogo': return abrirCatalogo();
     case 'rascunhos': return abrirRascunhos();
     case 'excluir-rascunhos': return excluirRascunhos();
@@ -596,6 +596,14 @@ document.addEventListener('click', async e => {
     case 'conversa': return abrirWhats(o.cliente.telefone, o.mensagem || mensagemPadrao(o));
   }
 });
+
+/* O "+" vira um raio por meio segundo e só então abre o orçamento (pedido de Iuri, 20/12/2026). */
+function raioNovo(b) {
+  if (b.classList.contains('raio')) return; // toque duplo não cria dois
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ir('novo');
+  b.classList.add('raio'); $('.go', b).insertAdjacentHTML('beforeend', ic('zap'));
+  setTimeout(() => { if (b.isConnected) ir('novo'); }, 520); // saiu da tela antes: não cria
+}
 
 /* ---------- utilidades ---------- */
 function baixar(blob, nome) {

@@ -401,3 +401,16 @@ body:has(.qd-fo) .aviso { bottom: auto; top: calc(70px + env(safe-area-inset-top
 .qd-bo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .qd-rt + .qd-bo { margin-top: 0; } .qd-bo button { flex: 1 1 72px; min-height: 56px; padding: 6px 4px; border: 1.5px solid var(--linha); border-radius: 14px; background: var(--branco); font-size: 14.5px; font-weight: 700; line-height: 1.2; } .qd-bo small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--cinza); }
 .qd-bo .on { background: var(--navy); border-color: var(--navy); color: #fff; } .qd-bo .on small { color: #fff; } .qd-bo .ok { background: var(--verde-suave); border-color: var(--verde); } .qd-fo .qd-rt { margin-top: 12px; }
 .qd-de { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 9px 12px; border-radius: 14px; background: var(--am-suave); font-size: 13.5px; }
+
+/* ---------- raio no "+" de Novo orçamento ---------- */
+.novo.raio .go { animation: raio-luz .5s ease-out both; }
+.novo.raio .go .i { grid-area: 1 / 1; }
+.novo.raio .go .i:first-child { animation: raio-mais .13s ease-in both; }
+.novo.raio .go .i:last-child { width: 30px; height: 30px; fill: currentColor; animation: raio-cai .5s .07s linear both; }
+@keyframes raio-mais { to { transform: rotate(90deg) scale(0); opacity: 0; } }
+@keyframes raio-cai {
+  0% { transform: translateY(-26px) scale(.4); opacity: 0; } 18% { transform: translateY(2px) scale(1.25); opacity: 1; }
+  30% { transform: translateX(-3px) rotate(-14deg) scale(1.1); opacity: .35; } 40% { transform: translateX(3px) rotate(12deg) scale(1.2); opacity: 1; }
+  54% { transform: translateX(-2px) rotate(-9deg) scale(1.1); } 68% { transform: translateX(2px) rotate(7deg) scale(1.15); } 84%, 100% { transform: scale(1.1); opacity: 1; }
+}
+@keyframes raio-luz { 0%, 15% { box-shadow: 0 0 0 0 rgba(7,21,45,.45); } 100% { box-shadow: 0 0 0 16px rgba(7,21,45,0); } }
