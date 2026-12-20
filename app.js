@@ -97,24 +97,32 @@ const CATALOGO_PADRAO = [
   ['Revisão com reaperto do quadro', 'un'],
   ['Troca de fiação danificada', 'm'],
 ];
-const CATEGORIAS = ['Visita', 'Instalação', 'Manutenção elétrica', 'Outros'];
+const CATEGORIAS = ['Tomadas e interruptores', 'Iluminação', 'Chuveiro e ventilador', 'Quadro e disjuntores', 'Fiação', 'Manutenção elétrica', 'Visita técnica', 'Outros'];
 const simples = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function categoriaDe(nome) {
   const n = simples(nome);
-  if (/visita|diagnostico/.test(n)) return 'Visita';
-  if (/^(instalacao|montagem|passagem)/.test(n)) return 'Instalação';
-  if (/manuten|emenda|reparo|conserto|correcao|revisao|reaperto|troca|curto|mau contato/.test(n)) return 'Manutenção elétrica';
+  if (/visita|diagnostico/.test(n)) return 'Visita técnica';
+  if (/manuten|emenda|mau contato|curto|fuga/.test(n)) return 'Manutenção elétrica';
+  if (/quadro|disjuntor|\bdr\b|\bidr\b|\bdps\b|padrao de entrada/.test(n)) return 'Quadro e disjuntores';
+  if (/chuveiro|resistencia|ventilador|torneira|aquecedor|ar.condicionado|exaustor/.test(n)) return 'Chuveiro e ventilador';
+  if (/tomada|interruptor/.test(n)) return 'Tomadas e interruptores';
+  if (/\bluz\b|lumin|lustre|arandela|spot|balizador|\bled\b|lampada|ilumina|refletor|plafon|pendente|sensor de presenca/.test(n)) return 'Iluminação';
+  if (/fiacao|\bfios?\b|\bcabos?\b|cabeamento|passagem|eletroduto|conduite|tubulacao/.test(n)) return 'Fiação';
+  if (/reparo|conserto|correcao|revisao/.test(n)) return 'Manutenção elétrica';
   return 'Outros';
 }
-/* Uma vez só, em catálogo salvo antes das categorias: classifica o que existe e soma os serviços de manutenção que faltam. */
+/* Uma vez por versão, em catálogo já salvo. 1: soma os serviços de manutenção que faltam.
+   2: passa para as oito categorias da opção A. O que estava em Manutenção e o nome não explica continua lá. */
 function categorizar(b) {
-  if (b.catVersao >= 1) return;
-  b.catalogo.forEach(c => { c.cat ||= categoriaDe(c.nome); });
-  const tem = new Set(b.catalogo.map(c => simples(c.nome)));
-  CATALOGO_PADRAO.slice(-6).forEach(([nome, unidade]) => { if (!tem.has(simples(nome))) b.catalogo.push({ id: uid(), nome, unidade, preco: 0, cat: 'Manutenção elétrica' }); });
-  b.catVersao = 1;
+  const v = b.catVersao || 0;
+  if (v >= 2) return;
+  if (v < 1) {
+    const tem = new Set(b.catalogo.map(c => simples(c.nome)));
+    CATALOGO_PADRAO.slice(-6).forEach(([nome, unidade]) => { if (!tem.has(simples(nome))) b.catalogo.push({ id: uid(), nome, unidade, preco: 0 }); });
+  }
+  b.catalogo.forEach(c => { const k = categoriaDe(c.nome); c.cat = k === 'Outros' && c.cat === 'Manutenção elétrica' ? c.cat : k; c.id ||= uid(); });
+  b.catVersao = 2;
 }
-
 // Condições do orçamento RHS-2026-001, usadas como padrão.
 const OBS_PADRAO = [
   'O orçamento considera a infraestrutura elétrica existente em condições adequadas. Passagem de novos cabos, criação de circuito, adaptações ou reparos adicionais não estão inclusos e poderão ser avaliados e orçados separadamente.',
@@ -159,7 +167,7 @@ const salvar = () => {
   catch { aviso('Não deu para salvar no aparelho (memória cheia?)'); }
 };
 
-let tela = 'lista', atualId = null, filtro = '', etapa = 1, catSel = '';
+let tela = 'lista', atualId = null, filtro = '', etapa = 1;
 
 function aviso(msg) {
   const a = $('#aviso'); a.textContent = msg; a.hidden = false;
@@ -222,9 +230,11 @@ function ir(t, id) {
   window.scrollTo(0, 0);
 }
 window.addEventListener('popstate', () => {
+  if (voltaCatalogo()) return;
   const t = location.hash.slice(1) || 'lista';
   const at = achar(atualId);
   if (['clientes', 'cliente', 'retorno', 'pos'].includes(t)) { tela = (t === 'cliente' && !acharCliente(cliChave)) || (t === 'retorno' && !db.retornos.some(r => r.id === retId)) ? 'clientes' : t; fecharModal(); return render(); }
+  if (t === 'precos') { tela = catPreco ? 'precos' : 'catalogo'; fecharModal(); return render(); }
   tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'config'].includes(t) ? t : 'lista');
   fecharModal(); render();
 });
@@ -232,7 +242,7 @@ window.addEventListener('popstate', () => {
 function render() {
   const app = $('#app');
   const nav = $('#nav');
-  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela;
+  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela === 'precos' ? 'catalogo' : tela;
   nav.hidden = editando;
   document.body.classList.toggle('sem-nav', editando);
   nav.querySelectorAll('button').forEach(b => {
@@ -249,6 +259,7 @@ function render() {
   else if (tela === 'retorno') app.innerHTML = vRetorno(db.retornos.find(r => r.id === retId));
   else if (tela === 'pos') app.innerHTML = vPos();
   else if (tela === 'catalogo') app.innerHTML = vCatalogo();
+  else if (tela === 'precos') app.innerHTML = vPrecos();
   else if (tela === 'config') app.innerHTML = vConfig();
   else app.innerHTML = vLista();
 }
@@ -395,28 +406,6 @@ function vEditar(o) {
     <div class="linha-btns"><button class="btn sh" data-acao="duplicar">${ic('copy')}Duplicar</button><button class="btn sh perigo" data-acao="excluir">${ic('trash')}Excluir</button></div>`;
 }
 
-function vCatalogo() {
-  return `
-    <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
-    <div class="regua" style="margin-top:12px"></div>
-    <div class="hi"><small>Preço fixo de cada serviço</small><h1>Serviços e preços</h1></div>
-    <p class="dica">O preço entra sozinho no orçamento e pode ser mudado lá. Unidade: ponto, un, m, visita ou h. No PDF sai “2 pontos”, “10 m”.</p>
-    ${CATEGORIAS.map(cat => {
-      const l = db.catalogo.map((c, i) => [c, i]).filter(([c]) => c.cat === cat);
-      return `<div class="sub">${cat}<span>${l.length || ''}</span></div><div class="bloco sh">${l.map(([c, i]) => `
-        <div class="cat-item">
-          <input data-c="${i}" data-k="nome" value="${esc(c.nome)}" placeholder="Nome do serviço" aria-label="Nome do serviço">
-          <div class="cat-nums">
-            <div><small>Unidade</small><input data-c="${i}" data-k="unidade" value="${esc(c.unidade)}"></div>
-            <div><small>Preço (R$)</small><input data-c="${i}" data-k="preco" type="number" inputmode="decimal" min="0" step="0.01" value="${c.preco || ''}" placeholder="0,00"></div>
-            <button class="x" data-remcat="${i}" aria-label="Remover">${ic('trash')}</button>
-          </div>
-          <select class="cat-sel" data-c="${i}" data-k="cat" aria-label="Categoria">${CATEGORIAS.map(k => `<option${k === c.cat ? ' selected' : ''}>${k}</option>`).join('')}</select>
-        </div>`).join('')}
-        <button class="addc" style="margin-top:${l.length ? 10 : 0}px" data-acao="addcat" data-cat="${cat}">${ic('plus')}Serviço em ${cat}</button></div>`;
-    }).join('')}`;
-}
-
 function vConfig() {
   const c = db.config;
   const campo = (k, rot, extra = '') => `<label>${rot}</label><input data-cfg="${k}" value="${esc(c[k])}" ${extra}>`;
@@ -461,25 +450,6 @@ function vConfig() {
     </div>`;
 }
 
-/* ---------- modal do catálogo ---------- */
-function abrirCatalogo() {
-  const m = $('#modal');
-  m.innerHTML = `<div class="folha">
-    <header><h3>Adicionar serviço</h3><button class="btn prim" data-fechar>Pronto</button></header>
-    <div class="corpo"><input type="search" placeholder="Buscar" data-buscacat><div class="chips cat-chips">${['Tudo', ...CATEGORIAS.filter(k => db.catalogo.some(c => c.cat === k))].map((k, i) => `<button class="chip" data-catsel="${i ? k : ''}">${k}</button>`).join('')}</div><div id="cat-lista"></div></div>
-  </div>`;
-  m.hidden = false; catSel = '';
-  listarCatalogo('');
-}
-function listarCatalogo(f) {
-  f = simples(f);
-  document.querySelectorAll('[data-catsel]').forEach(b => b.classList.toggle('on', b.dataset.catsel === catSel));
-  const linha = ([c, i]) => `<button class="escolha" data-pegar="${i}"><span>${esc(c.nome)}</span><span class="${Number(c.preco) ? '' : 'sem'}">${Number(c.preco) ? brl(c.preco) + (c.unidade && c.unidade !== 'un' ? '/' + esc(c.unidade) : '') : 'sem preço'}</span></button>`;
-  const achados = db.catalogo.map((c, i) => [c, i]).filter(([c]) => (!catSel || c.cat === catSel) && (simples(c.nome).includes(f) || simples(c.cat).includes(f)));
-  $('#cat-lista').innerHTML = `<button class="escolha" data-add="servicos"><span>${ic('edit')} Serviço avulso</span><span class="sem">digitar</span></button>`
-    + CATEGORIAS.map(cat => { const l = achados.filter(([c]) => c.cat === cat); return l.length ? `<div class="grp">${cat}</div>${l.map(linha).join('')}` : ''; }).join('');
-}
-
 /* Rascunhos parados: marca vários e exclui de uma vez. Só mexe em orçamento com situação "rascunho". */
 const ehRascunho = o => o.status === 'rascunho';
 function abrirRascunhos() {
@@ -504,7 +474,7 @@ function excluirRascunhos() {
   salvar(); fecharModal(); render(); aviso(n === 1 ? 'Rascunho excluído' : `${n} rascunhos excluídos`);
 }
 
-function fecharModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
+function fecharModal() { sairCatalogo(); const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 
 /* ---------- eventos ---------- */
 function setCaminho(obj, caminho, v) { const p = caminho.split('.'); const ult = p.pop(); p.reduce((a, k) => a[k], obj)[ult] = v; }
@@ -521,7 +491,6 @@ document.addEventListener('input', e => {
   const numerico = el.type === 'number';
   const val = numerico ? (el.value === '' ? 0 : Number(el.value)) : el.value;
   if (d.filtro !== undefined) { filtro = el.value; const pos = el.selectionStart; render(); const b = $('[data-filtro]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); } return; }
-  if (d.buscacat !== undefined) return listarCatalogo(el.value);
   if (d.cfg) { db.config[d.cfg] = val; return salvar(); }
   if (d.c !== undefined) { db.catalogo[d.c][d.k] = val; salvar(); if (d.k === 'cat') { render(); aviso('Movido para ' + val); } return; }
   const o = achar(atualId); if (!o) return;
@@ -573,14 +542,6 @@ document.addEventListener('click', async e => {
     if (n === 3 && etapa !== 3) o.mensagem = mensagemPadrao(o);
     etapa = n; render(); return window.scrollTo(0, 0);
   }
-  if (d.catsel !== undefined) { catSel = d.catsel; return listarCatalogo($('[data-buscacat]').value); }
-  if (d.pegar !== undefined && o) {
-    const c = db.catalogo[d.pegar];
-    const ja = o.servicos.find(s => s.nome === c.nome && s.preco === c.preco);
-    if (ja) ja.qtd = (Number(ja.qtd) || 0) + 1;
-    else o.servicos.push({ nome: c.nome, descricao: '', unidade: c.unidade, qtd: 1, preco: Number(c.preco) || 0 });
-    salvar(); aviso(`${c.nome} adicionado`); return;
-  }
   if (d.qtd && o) {
     const it = o[d.l][d.i]; it.qtd = Math.max(0, (Number(it.qtd) || 0) + Number(d.qtd)); salvar();
     const inp = $(`input[data-l="${d.l}"][data-i="${d.i}"][data-k="qtd"]`); if (inp) inp.value = it.qtd;
@@ -599,7 +560,7 @@ document.addEventListener('click', async e => {
     case 'catalogo': return abrirCatalogo();
     case 'rascunhos': return abrirRascunhos();
     case 'excluir-rascunhos': return excluirRascunhos();
-    case 'addcat': db.catalogo.push({ id: uid(), nome: '', unidade: 'un', preco: 0, cat: d.cat }); salvar(); render(); $(`[data-k="nome"][data-c="${db.catalogo.length - 1}"]`)?.focus(); return;
+    case 'addcat': return novoServico();
     case 'semlogo': db.config.logo = null; salvar(); return render();
     case 'exportar': return baixar(new Blob([JSON.stringify(db)], { type: 'application/json' }), `copia-orcamentos-rhs-${hojeISO()}.json`);
     case 'duplicar': {

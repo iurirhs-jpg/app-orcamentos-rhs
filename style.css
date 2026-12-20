@@ -315,12 +315,33 @@ canvas.assin { height: 190px; touch-action: none; }
 .liga input { appearance: none; -webkit-appearance: none; width: 46px; height: 27px; padding: 0; border: 0; border-radius: 99px; background: #CFC6B5; position: relative; flex: none; }
 .liga input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: left .15s; }
 .liga input:checked { background: var(--verde); } .liga input:checked::after { left: 22px; }
-/* ---------- categorias do catálogo ---------- */
-.cat-sel { margin-top: 8px; padding: 8px 10px; font-size: 14px; color: var(--cinza); }
-.cat-chips { padding-top: 10px; }
-.cat-chips .chip { border: 1.5px solid var(--linha); background: var(--branco); height: 38px; }
-.cat-chips .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
-/* ---------- excluir rascunhos ---------- */
+/* ---------- serviços por categoria (opção A, botões) ---------- */
+.grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.tl { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 114px; padding: 13px 14px 12px; border: 0; border-radius: 20px; background: var(--branco); box-shadow: var(--sombra); text-align: left; }
+.tl .ico { margin-bottom: auto; }
+.tl b { margin-top: 10px; font-size: 14.5px; line-height: 1.2; }
+.tl small { margin-top: 2px; font-size: 12px; color: var(--cinza); }
+.tl em { position: absolute; right: 12px; top: 12px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: var(--verde); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.folha.cat { height: 88vh; max-height: 88vh; }
+.folha.cat header { justify-content: flex-start; gap: 10px; min-height: 64px; }
+.folha.cat .corpo { flex: 1; padding-bottom: 18px; }
+.b2 { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--branco); display: grid; place-items: center; font-size: 20px; flex: none; }
+.cat-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--branco); box-shadow: 0 -10px 30px -12px rgba(7,21,45,.2); }
+.cat-pe small { display: block; font-size: 12px; font-weight: 600; color: var(--cinza); } .cat-pe b { font-size: 20px; font-weight: 800; }
+.cat-pe .btn { padding: 0 24px; }
+.ln2 { display: flex; align-items: center; gap: 4px; margin-top: 8px; padding: 10px 10px 10px 14px; border-radius: 16px; background: var(--branco); }
+.ln2 .md { flex: 1; min-width: 0; } .ln2 b { display: block; font-size: 14px; line-height: 1.25; } .ln2 small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cinza); }
+.mais, .mn { width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 19px; flex: none; }
+.mais { background: var(--navy); color: #fff; } .mn { border: 1.5px solid var(--linha); background: none; }
+.ln2 .qt { width: 44px; padding: 8px 0; border: 0; background: none; text-align: center; font-weight: 800; appearance: textfield; -moz-appearance: textfield; }
+.ln2 .qt::-webkit-inner-spin-button { display: none; }
+.pr { margin-top: 10px; padding: 10px 12px 10px 14px; border-radius: 18px; background: var(--branco); }
+.pr .l1 { display: flex; align-items: center; gap: 10px; }
+.pr .nm { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
+.pr .nm b { display: block; font-size: 14.5px; line-height: 1.25; } .pr .nm small { font-size: 12.5px; color: var(--cinza); }
+.pr .vl { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--cinza); }
+.pr .vl input { width: 96px; padding: 11px 10px; text-align: right; font-weight: 700; }
+.pr .btn { margin-top: 8px; padding: 0 4px; }/* ---------- excluir rascunhos ---------- */
 .lnk { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: -12px 0; padding: 0 2px; border: 0; background: none; font-size: 13.5px; font-weight: 700; color: var(--nao); }
 label.rasc { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 12px 14px; border-radius: 16px; background: var(--branco); color: var(--navy); font-size: 15px; cursor: pointer; }
 label.rasc.todos { background: none; padding: 4px 14px; }
