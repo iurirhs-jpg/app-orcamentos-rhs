@@ -38,7 +38,6 @@ svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width:
 .novo { margin-top: 16px; width: 100%; border: 0; text-align: left; border-radius: 24px; background: var(--amarelo); padding: 18px 18px 18px 20px; display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; }
 .novo b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
 .novo small { display: block; font-size: 13.5px; font-weight: 500; color: #5A4500; margin-top: 2px; }
-.novo .selo { position: absolute; right: 70px; top: 0; width: 104px; height: 34px; opacity: .2; background: var(--regua); }
 .novo .go { margin-left: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--navy); color: var(--amarelo); display: grid; place-items: center; font-size: 24px; position: relative; z-index: 1; }
 .dica-ini { margin: 12px 2px 0; font-size: 13.5px; color: var(--cinza); line-height: 1.45; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
@@ -411,6 +410,11 @@ body:has(.qd-fo) .aviso { bottom: auto; top: calc(70px + env(safe-area-inset-top
 .novo.raio .go .i { grid-area: 1 / 1; }
 .novo.raio .go .i:first-child { animation: raio-mais .32s .38s ease-in-out both; }
 .novo.raio .go .i:last-child { width: 30px; height: 30px; fill: currentColor; animation: raio-cai .6s .56s cubic-bezier(.22,.8,.36,1) both; }
+.novo .circ .tr { stroke-width: 2; opacity: .3; }
+.novo .circ .tr circle { fill: var(--amarelo); }
+.novo .circ .luz { stroke-width: 3.5; }
+.novo.raio .circ .tr { animation: circ-acende 1.2s ease-in-out both; }
+@keyframes circ-acende { 35%, 60% { opacity: .95; } }
 @keyframes raio-mais { to { transform: rotate(90deg) scale(.2); opacity: 0; } }
 @keyframes raio-cai { 0% { transform: translateY(-14px) scale(.5); opacity: 0; } 55% { transform: translateY(0) scale(1.2); opacity: 1; } 100% { transform: scale(1.1); opacity: 1; } }
 @keyframes raio-luz { 0% { box-shadow: 0 0 0 0 rgba(7,21,45,.4); } 100% { box-shadow: 0 0 0 18px rgba(7,21,45,0); } }

@@ -578,7 +578,7 @@ document.addEventListener('click', async e => {
   if (d.status && o) { o.status = d.status; if (d.status === 'enviado' && !o.enviadoEm) o.enviadoEm = hojeISO(); salvar(); return render(); }
   if (d.remcat !== undefined) { if (confirm(`Remover "${db.catalogo[d.remcat].nome}" do catálogo?`)) { db.catalogo.splice(d.remcat, 1); salvar(); render(); } return; }
   switch (d.acao) {
-    case 'novo': return raioNovo(b);
+    case 'novo': return raioNovo(b, () => ir('novo'));
     case 'catalogo': return abrirCatalogo();
     case 'rascunhos': return abrirRascunhos();
     case 'excluir-rascunhos': return excluirRascunhos();
@@ -597,12 +597,15 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* A luz corre pelo fio do cartão, o "+" vira um raio e só então abre o orçamento: 1,25 s, calmo, a pedido de Iuri (20/12/2026). */
-function raioNovo(b) {
+/* A luz corre pelo fio (orçamento) ou pelo circuito (ordem de serviço), o "+" vira um raio e só então abre: 1,25 s, calmo, a pedido de Iuri (20/12/2026). */
+function raioNovo(b, abre) {
   if (b.classList.contains('raio')) return; // toque duplo não cria dois
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ir('novo');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return abre();
   b.classList.add('raio'); $('.go', b).insertAdjacentHTML('beforeend', ic('zap'));
-  setTimeout(() => { if (b.isConnected) ir('novo'); }, 1250); // saiu da tela antes: não cria
+  setTimeout(() => {
+    if (!b.isConnected) return; // saiu da tela antes: não abre
+    b.classList.remove('raio'); $('.go .i:last-child', b).remove(); abre();
+  }, 1250);
 }
 
 /* ---------- utilidades ---------- */
