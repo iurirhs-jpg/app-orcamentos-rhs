@@ -228,11 +228,11 @@ function qdDesenho(q, { modo = '', sel = '', borne = '', mover = null, px = 0 } 
     const r = Math.floor(p.pos / QD_MOD), x = QD_X + (p.pos % QD_MOD) * QD_W, w = p.polos * QD_W, yy = yT[r], ks = [...Array(p.polos).keys()], n = p.tipo === 'disj' && !p.geral ? qdNum(q, p) : 0, meio = x + w / 2;
     const b = (k, s) => { const t = `${p.id}.${s}${k}`, by = s === 's' ? yy + 9 : yy + QD_H - 9; return `<circle cx="${cx(p.pos + k)}" cy="${by}" r="4.2" fill="${pot[t] ? '#E9D9A6' : '#B9BEC5'}" stroke="#7A8089" stroke-width=".7"/>`; };
     const dot = (dx, on, cor, precisa) => precisa ? `<circle cx="${meio + dx}" cy="${yy + QD_H + 25}" r="2.6" fill="${on ? cor : '#fff'}" stroke="${on ? cor : '#9AA0A8'}" stroke-width="1"/>` : '';
-    return `<g ${modo === 'montar' ? `data-qd="peca" data-id="${p.id}" role="button" aria-label="${esc((n ? n + ' ' : '') + qdNome(p))}"` : ''}>
+    return `<g ${modo ? `data-qd="${modo === 'montar' ? 'peca' : 'alvo'}" data-id="${p.id}" role="button" aria-label="${esc((n ? n + ' ' : '') + qdNome(p))}"` : ''}><rect x="${x}" y="${yy - 6}" width="${w}" height="${QD_H + (n ? 36 : 12)}" fill="transparent"/>
       <rect x="${x + 1}" y="${yy}" width="${w - 2}" height="${QD_H}" rx="3.5" fill="${p.tipo === 'dr' ? '#DCE6F0' : '#FCFBF8'}" stroke="#9AA0A8"/>${ks.map(k => b(k, 's') + b(k, 'i')).join('')}
       ${p.tipo === 'dps' ? `<rect x="${x + 6}" y="${yy + 26}" width="${w - 12}" height="9" rx="2" fill="#35A35C"/>` : `<rect x="${x + 5}" y="${yy + 19}" width="${w - 10}" height="24" rx="3" fill="#E3E6EA"/><rect x="${x + 7}" y="${yy + 21}" width="${w - 14}" height="11" rx="2.5" fill="#27364F"/>`}
       ${p.tipo === 'dr' ? `<circle cx="${x + w - 12}" cy="${yy + 38}" r="3.4" fill="#FDC300"/>` : ''}${txt(meio, yy + 55, p.tipo === 'dps' ? 'DPS' : p.tipo === 'dr' ? (p.polos > 2 ? `DR ${p.a} A` : `DR ${p.a}`) : p.a + ' A', p.polos > 1 ? 10 : 8.6)}
-      ${n ? `${p.sai.f ? `<path d="M${meio} ${yy + QD_H}v8" stroke="${QD_COR[(pot[p.id + '.s0'] || [])[0]] || '#9AA0A8'}" stroke-width="${QD_ESP[p.bitola]}"/>` : ''}<circle cx="${meio}" cy="${yy + QD_H + 13}" r="8" fill="#07152D" ${aro('C.' + p.id) ? 'stroke="#FDC300" stroke-width="4"' : ''}/>${txt(meio, yy + QD_H + 16.5, n, 10, '#FDC300')}${dot(qdPedeN(p) ? -4 : 0, p.sai.t, QD_COR.ET, true)}${dot(4, p.sai.n, QD_COR.EN, qdPedeN(p))}` : ''}
+      ${n ? `${p.sai.f ? `<path d="M${meio} ${yy + QD_H}v8" stroke="${QD_COR[(pot[p.id + '.s0'] || [])[0]] || '#9AA0A8'}" stroke-width="${QD_ESP[p.bitola]}"/>` : ''}<circle cx="${meio}" cy="${yy + QD_H + 13}" r="8" fill="#07152D"/>${txt(meio, yy + QD_H + 16.5, n, 10, '#FDC300')}${dot(qdPedeN(p) ? -4 : 0, p.sai.t, QD_COR.ET, true)}${dot(4, p.sai.n, QD_COR.EN, qdPedeN(p))}` : ''}
       ${sel === p.id ? `<rect x="${x - 1.5}" y="${yy - 3}" width="${w + 3}" height="${QD_H + 6}" rx="6" fill="none" stroke="#FDC300" stroke-width="4"/>` : ''}</g>`;
   }).join('');
   let vagas = '';
@@ -247,23 +247,24 @@ function qdDesenho(q, { modo = '', sel = '', borne = '', mover = null, px = 0 } 
   }
   const ent = ['E1', 'E2', 'E3'].slice(0, nf).concat('EN', 'ET').map(t => `<circle cx="${info(t).x}" cy="18" r="8.5" fill="${QD_COR[t]}" ${aro(t) ? 'stroke="#FDC300" stroke-width="4"' : ''}/>${txt(info(t).x, 21.4, t === 'EN' ? 'N' : t === 'ET' ? 'T' : 'F' + t[1], 9, '#fff')}`).join('');
   const barra = (x, t, l) => `<rect x="${x}" y="${yB}" width="133" height="14" rx="3" fill="${QD_COR[t === 'BN' ? 'EN' : 'ET']}" ${aro(t) ? 'stroke="#FDC300" stroke-width="4"' : ''}/>${[...Array(9).keys()].map(i => `<circle cx="${x + 25 + i * 12}" cy="${yB + 7}" r="3" fill="#EBD9A0"/>`).join('')}${txt(x + 10, yB + 10.8, l, 10.5, '#fff')}`;
-  // Áreas de toque dos bornes, maiores que o desenho
+  // Ligar cabos: toca na peça, na entrada ou no barramento; o ponto exato se escolhe nos botões da folha.
   let toque = '', marca = '';
   if (modo === 'ligar') {
-    const z = (t, x, yy, w, h) => (toque += `<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="transparent" data-qd="borne" data-t="${t}" role="button" aria-label="${esc(qdNomeBorne(q, t))}"/>`);
-    ['E1', 'E2', 'E3'].slice(0, nf).concat('EN', 'ET').forEach(t => z(t, info(t).x - 12.5, 4, 25, 28)); z('BN', 22, yB - 4, 133, 24); z('BT', 189, yB - 4, 133, 24);
-    q.pecas.forEach(p => { const yy = yT[Math.floor(p.pos / QD_MOD)]; for (let k = 0; k < p.polos; k++) ['s', 'i'].forEach(s => { const t = `${p.id}.${s}${k}`, x = cx(p.pos + k); z(t, x - 12.5, s === 's' ? yy - 4 : yy + QD_H - 32, 25, 36); if (aro(t)) marca += `<circle cx="${x}" cy="${s === 's' ? yy + 9 : yy + QD_H - 9}" r="8" fill="none" stroke="#FDC300" stroke-width="4"/>`; });
-      if (p.tipo === 'disj' && !p.geral) z('C.' + p.id, QD_X + (p.pos % QD_MOD) * QD_W + p.polos * QD_W / 2 - 12.5, yy + QD_H + 4, 25, 26); });
+    const z = (at, x, yy, w, h, r) => (toque += `<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="transparent" ${at} role="button" aria-label="${r}"/>`);
+    z('data-qd="alvo" data-id="ent"', 4, 2, QD_L - 8, 32, 'Entrada de energia');
+    z('data-qd="borne" data-t="BN"', 16, yB - 8, 152, 32, 'Barramento de neutro'); z('data-qd="borne" data-t="BT"', 176, yB - 8, 152, 32, 'Barramento de terra');
+    if (sel === 'ent') marca += `<rect x="8" y="5" width="${QD_L - 16}" height="26" rx="13" fill="none" stroke="#FDC300" stroke-width="3"/>`;
+    const b = borne.includes('.') && info(borne); if (b) marca += `<circle cx="${b.x}" cy="${b.s ? yT[b.r] + 9 : yT[b.r] + QD_H - 9}" r="8" fill="none" stroke="#FDC300" stroke-width="4"/>`;
   }
   const trilhos = yT.map(yy => `<rect x="${QD_X - 4}" y="${yy + 30}" width="${QD_MOD * QD_W + 8}" height="15" fill="#C3C9CF"/>`).join('');
   return { alt, yT, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QD_L} ${alt}" ${px ? `width="${px}" height="${Math.round(px * alt / QD_L)}"` : ''} font-family="'Plus Jakarta Sans', Arial, sans-serif"><rect x="1.5" y="1.5" width="${QD_L - 3}" height="${alt - 3}" rx="12" fill="#F4F5F6" stroke="#07152D" stroke-width="3"/>${trilhos}${vagas}${fios}${ent}${barra(22, 'BN', 'N')}${barra(189, 'BT', 'T')}${pecas}${marca}${toque}</svg>` };
 }
+const qdPolo = (p, k) => p.tipo === 'dr' && k === p.polos - 1 ? 'Neutro' : `Polo ${k + 1}`;
 function qdNomeBorne(q, t) {
   if (t === 'BN') return 'Barramento de neutro'; if (t === 'BT') return 'Barramento de terra';
   if (t === 'EN') return 'Entrada, neutro'; if (t === 'ET') return 'Entrada, terra'; if (/^E\d$/.test(t)) return 'Entrada, fase ' + t[1];
-  const [a, b] = t.split('.'), p = q.pecas.find(x => x.id === (a === 'C' ? b : a)); if (!p) return '';
-  if (a === 'C') return `Saída do circuito ${qdNum(q, p)}, ${qdNome(p)}`;
-  return `${qdNome(p)}, ${b[0] === 's' ? 'em cima' : 'embaixo'}${p.polos > 1 ? `, polo ${Number(b[1]) + 1}` : ''}`;
+  const [a, b] = t.split('.'), p = q.pecas.find(x => x.id === a); if (!p) return '';
+  return `${qdNome(p)}, ${b[0] === 's' ? 'em cima' : 'embaixo'}${p.polos > 1 ? `, ${qdPolo(p, Number(b[1])).toLowerCase().replace('neutro', 'polo do neutro')}` : ''}`;
 }
 
 /* ---------- peças nos materiais do orçamento ----------
@@ -298,8 +299,8 @@ function qdCartao(o) {
 }
 
 /* ---------- telas ---------- */
-let qdForm = null, qdModo = 'montar', qdSel = '', qdBorne = '', qdMove = false, qdNova = null, qdPilha = [], qdDono = '';
-function qdAbrir() { qdForm = null; qdModo = 'montar'; qdSel = qdBorne = ''; qdMove = false; ir('quadro'); }
+let qdForm = null, qdModo = 'montar', qdSel = '', qdBorne = '', qdAlvo = '', qdMove = false, qdNova = null, qdPilha = [], qdDono = '';
+function qdAbrir() { qdForm = null; qdModo = 'montar'; qdSel = qdBorne = qdAlvo = ''; qdMove = false; ir('quadro'); }
 const qdChips = (k, l, at, cls = '') => `<div class="qd-op ${cls}">${l.map(([v, r]) => `<button data-qd="op" data-k="${k}" data-v="${v}" class="${String(at) === String(v) ? 'on' : ''}" aria-pressed="${String(at) === String(v)}">${r}</button>`).join('')}</div>`;
 const qdPasso = (k, rot, v) => `<div class="qd-aj"><span>${rot}</span><button class="mn" data-qd="passo" data-k="${k}" data-v="-1" aria-label="${rot}: menos">${ic('minus')}</button><b>${v}</b><button class="mn" data-qd="passo" data-k="${k}" data-v="1" aria-label="${rot}: mais">${ic('plus')}</button></div>`;
 const qdChave = (on, acao, t, s) => `<div class="loc-l sh"><div class="l1"><span class="md"><b>${t}</b><small>${s}</small></span><button class="loc-sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${t}" data-qd="${acao}"></button></div></div>`;
@@ -307,16 +308,16 @@ const QD_NOTA = '<p class="qd-nota">A sugestão e os avisos são um apoio. Confi
 
 function vQuadro(o) {
   const q = o.quadro, nome = o.cliente.nome ? `Quadro para ${esc(primeiroNome(o.cliente.nome))}` : 'Quadro elétrico';
-  if (qdDono !== o.id) { qdDono = o.id; qdPilha = []; qdSel = qdBorne = ''; qdMove = false; }
+  if (qdDono !== o.id) { qdDono = o.id; qdPilha = []; qdSel = qdBorne = qdAlvo = ''; qdMove = false; }
   const bar = `<div class="bar"><button class="bk sh" ${!q && qdForm ? 'data-qd="volta"' : 'id="voltar"'} aria-label="Voltar">${ic('back')}</button><b>${nome}</b>${q ? `<button class="qd-des" data-qd="desfazer" ${qdPilha.length ? '' : 'disabled'}>Desfazer</button>` : ''}</div>`;
   if (!q) return bar + (qdForm ? qdVForm() : qdVEscolha());
   const av = qdAvisos(q), p = q.pecas.find(x => x.id === qdSel), circ = qdCirc(q), usados = qdOcupados(q).size, ligar = qdModo === 'ligar';
-  const des = qdDesenho(q, { modo: qdModo, sel: ligar ? '' : qdSel, borne: ligar ? qdBorne : '', mover: qdMove ? p : null });
-  const dica = ligar ? 'Toque onde o cabo sai e depois onde ele chega. Arraste o desenho para o lado para ver o resto.' : qdMove ? `Toque no espaço novo para ${esc(qdNome(p))}.` : q.pecas.length ? 'Toque numa peça para mudar, ou num espaço vazio para colocar outra.' : 'Toque num espaço vazio para colocar a primeira peça. Comece pelo disjuntor geral.';
+  const des = qdDesenho(q, { modo: qdModo, sel: ligar ? qdAlvo : qdSel, borne: ligar ? qdBorne : '', mover: qdMove ? p : null });
+  const dica = ligar ? 'Toque na peça de onde o cabo sai e escolha o ponto. Depois faça o mesmo onde ele chega.' : qdMove ? `Toque no espaço novo para ${esc(qdNome(p))}.` : q.pecas.length ? 'Toque numa peça para mudar, ou num espaço vazio para colocar outra.' : 'Toque num espaço vazio para colocar a primeira peça. Comece pelo disjuntor geral.';
   return `${bar}
     <div class="seg"><button class="${ligar ? '' : 'on'}" data-qd="modo" data-v="montar">Montar</button><button class="${ligar ? 'on' : ''}" data-qd="modo" data-v="ligar">Ligar cabos</button></div>
     <p class="dica">${dica}</p>
-    <div class="qd-d ${ligar ? 'zoom' : ''}" id="qd-d">${des.svg}</div>
+    <div class="qd-d" id="qd-d">${des.svg}</div>
     ${av.length ? `<div class="sub">Para conferir<span>${av.length}</span></div>${av.map(a => `<button class="qd-av" ${a.id ? `data-qd="vai" data-id="${a.id}"` : 'disabled'}>${ic('alerta')}<span>${esc(a.t)}</span></button>`).join('')}` : q.pecas.length ? `<p class="qd-ok">${ic('check')}O app não achou nada fora do lugar.</p>` : ''}
     ${QD_NOTA}
     ${circ.length ? `<div class="sub">Circuitos<span>${circ.length}</span></div>${circ.map((c, i) => `<button class="qd-ci sh" data-qd="vai" data-id="${c.id}"><i>${i + 1}</i><span class="md"><b>${esc(qdNome(c))}</b><small>${qdPlural(c.polos, 'polo')}${c.w ? ` · ${c.w.toLocaleString('pt-BR')} W` : ''}</small></span><span class="rt"><b>${c.a} A</b><small>${qdMm(c.bitola)}</small></span></button>`).join('')}` : ''}
@@ -358,11 +359,20 @@ function qdVPeca(q, p, av) {
     <div class="bt2"><button data-qd="mover">Mover</button><button data-qd="cabos">Cabos</button><button class="p" data-qd="tirar">${ic('trash')}Tirar</button></div></div>`;
 }
 function qdVLigar(q) {
-  const t = qdBorne, aqui = q.fios.map((f, i) => ({ f, i })).filter(({ f }) => t && (f.a === t || f.b === t)), c = t.startsWith('C.') && q.pecas.find(p => p.id === t.slice(2));
-  return `<div class="qd-fo baixo">${t ? `<div class="cb"><h3>${esc(qdNomeBorne(q, t))}</h3><button class="btn" data-qd="solta-borne">Cancelar</button></div><p class="dica">${c ? `Para ligar, toque no disjuntor ${qdNum(q, c)} (embaixo)${qdPedeN(c) ? ', no barramento de neutro' : ''} ou no de terra.` : 'Agora toque onde o cabo chega.'}</p>
-      ${aqui.map(({ f, i }) => `<div class="qd-fi"><span>${esc(qdNomeBorne(q, f.a === t ? f.b : f.a))}</span><select data-qi="fio" data-i="${i}" aria-label="Bitola">${QD_BIT.map(b => `<option value="${b}"${b === f.bitola ? ' selected' : ''}>${qdMm(b)}</option>`).join('')}</select><button class="x" data-qd="tira-fio" data-i="${i}" aria-label="Soltar cabo">${ic('x')}</button></div>`).join('')}
-      ${c ? [['f', 'Fase'], ['n', 'Neutro'], ['t', 'Terra']].filter(([k]) => c.sai[k]).map(([k, r]) => `<div class="qd-fi"><span>${r} · ${qdMm(c.bitola)}</span><button class="x" data-qd="tira-sai" data-k="${k}" aria-label="Soltar ${r}">${ic('x')}</button></div>`).join('') : ''}`
-    : `<div class="cb"><h3>Ligar cabos</h3><button class="btn prim" data-qd="modo" data-v="montar">Pronto</button></div><div class="bt2"><button data-qd="completar">${ic('zap')}Ligar o que falta</button><button data-qd="soltar">Soltar todos</button></div>`}</div>`;
+  const t = qdBorne, p = q.pecas.find(x => x.id === qdAlvo), cb = (tit, b) => `<div class="cb"><h3>${esc(tit)}</h3>${b}</div>`, cancela = '<button class="btn" data-qd="solta-borne">' + (t ? 'Cancelar' : 'Fechar') + '</button>';
+  const saindo = t ? `<p class="qd-de">${ic('ruler')}<span>Saindo de: <b>${esc(qdNomeBorne(q, t))}</b></span></p>` : '';
+  const bt = (b, rot) => `<button data-qd="borne" data-t="${b}" class="${t === b ? 'on' : ''}">${rot}<small>${t === b ? 'cabo sai daqui' : qdTem(q, b) || (p?.sai?.f && b.includes('.i')) ? 'com cabo' : 'sem cabo'}</small></button>`;
+  if (qdAlvo === 'ent') return `<div class="qd-fo baixo">${cb('Entrada de energia', cancela)}${saindo}<div class="qd-bo">${['E1', 'E2', 'E3'].slice(0, qdNF(q)).map((e, i) => bt(e, 'Fase ' + (i + 1))).join('')}${bt('EN', 'Neutro')}${bt('ET', 'Terra')}</div></div>`;
+  if (p) {
+    const c = p.tipo === 'disj' && !p.geral, ks = [...Array(p.polos).keys()];
+    const lado = (s, r) => `<div class="qd-rt">${r}</div><div class="qd-bo">${ks.map(k => bt(`${p.id}.${s}${k}`, qdPolo(p, k))).join('')}</div>`;
+    return `<div class="qd-fo baixo">${cb((c ? qdNum(q, p) + ' · ' : '') + qdNome(p), cancela)}${saindo}${p.polos === 1 ? `<div class="qd-bo">${bt(p.id + '.s0', 'Em cima')}${bt(p.id + '.i0', 'Embaixo')}</div>` : lado('s', 'Em cima') + lado('i', 'Embaixo')}${p.tipo === 'dps' ? '<p class="dica">Fase ou neutro em cima, terra embaixo.</p>' : ''}
+      ${c && !t ? `<div class="qd-rt">Saída para o circuito · ${qdMm(p.bitola)}</div><div class="qd-bo">${[['f', 'Fase'], ['n', 'Neutro'], ['t', 'Terra']].filter(([k]) => k !== 'n' || qdPedeN(p)).map(([k, r]) => `<button data-qd="sai" data-k="${k}" class="${p.sai[k] ? 'ok' : ''}" aria-pressed="${p.sai[k]}">${r}<small>${p.sai[k] ? 'ligado' : 'desligado'}</small></button>`).join('')}</div>` : ''}</div>`;
+  }
+  if (!t) return `<div class="qd-fo baixo">${cb('Ligar cabos', '<button class="btn prim" data-qd="modo" data-v="montar">Pronto</button>')}<div class="bt2"><button data-qd="completar">${ic('zap')}Ligar o que falta</button><button data-qd="soltar">Soltar todos</button></div></div>`;
+  const aqui = q.fios.map((f, i) => ({ f, i })).filter(({ f }) => f.a === t || f.b === t);
+  return `<div class="qd-fo baixo">${cb(qdNomeBorne(q, t), cancela)}<p class="dica">Agora toque, no desenho, na peça onde o cabo chega.</p>
+    ${aqui.length ? `<div class="qd-rt">Cabos neste ponto</div>${aqui.map(({ f, i }) => `<div class="qd-fi"><span>${esc(qdNomeBorne(q, f.a === t ? f.b : f.a))}</span><select data-qi="fio" data-i="${i}" aria-label="Bitola">${QD_BIT.map(b => `<option value="${b}"${b === f.bitola ? ' selected' : ''}>${qdMm(b)}</option>`).join('')}</select><button class="x" data-qd="tira-fio" data-i="${i}" aria-label="Soltar cabo">${ic('x')}</button></div>`).join('')}` : ''}</div>`;
 }
 function qdNovaPeca(pos) { qdNova = { pos, tipo: qdNova?.tipo || '', uso: 'tomada', polos: 1, a: 20, bitola: 2.5, nome: 'Tomadas' }; qdNova.tipo = ''; qdVNova(); }
 function qdVNova() {
@@ -379,15 +389,16 @@ function qdVNova() {
   m.hidden = false; $('.corpo', m).scrollTop = rol;
 }
 
-/* Depois de desenhar: mantém a rolagem do desenho e deixa a peça escolhida à vista. */
-let qdRolagem = 0, qdFolha = ['', 0];
+/* Depois de desenhar: guarda a rolagem da folha e deixa à vista a peça escolhida. */
+let qdFolha = ['', 0];
 function qdDepois() {
-  const d = $('#qd-d'), fo = $('.qd-fo'), o = achar(atualId);
+  const fo = $('.qd-fo'), k = qdModo + qdSel + qdAlvo + qdBorne;
   document.body.style.paddingBottom = fo ? fo.offsetHeight + 24 + 'px' : '';
-  if (fo) { const k = qdModo + qdSel + qdBorne; if (qdFolha[0] === k) fo.scrollTop = qdFolha[1]; else qdFolha = [k, 0]; fo.onscroll = () => (qdFolha[1] = fo.scrollTop); }
-  if (!d) return; d.scrollLeft = qdRolagem; d.onscroll = () => (qdRolagem = d.scrollLeft);
-  const p = fo && qdModo === 'montar' && o.quadro.pecas.find(x => x.id === qdSel); if (!p) return;
-  const g = d.querySelector(`[data-id="${p.id}"]`).getBoundingClientRect(), fim = innerHeight - fo.offsetHeight - 12;
+  if (!fo) return;
+  if (qdFolha[0] === k) fo.scrollTop = qdFolha[1]; else qdFolha = [k, 0];
+  fo.onscroll = () => (qdFolha[1] = fo.scrollTop);
+  const id = qdModo === 'ligar' ? qdAlvo || qdBorne.split('.')[0] : qdSel, e = id && document.querySelector(`#qd-d [data-id="${id}"]`); if (!e) return;
+  const g = e.getBoundingClientRect(), fim = innerHeight - fo.offsetHeight - 12;
   if (g.bottom > fim) window.scrollBy(0, g.bottom - fim); else if (g.top < 70) window.scrollBy(0, g.top - 70);
 }
 
@@ -399,12 +410,6 @@ function qdMuda(fn) {
 }
 function qdConectar(q, a, b) {
   if (a === b) return;
-  if (b.startsWith('C.')) [a, b] = [b, a];
-  if (a.startsWith('C.')) {
-    const p = q.pecas.find(x => x.id === a.slice(2)), k = b.startsWith(p.id + '.i') ? 'f' : b === 'BN' && qdPedeN(p) ? 'n' : b === 'BT' ? 't' : '';
-    if (!k) return aviso('Esse ponto não serve para este circuito');
-    p.sai[k] = true; return aviso({ f: 'Fase', n: 'Neutro', t: 'Terra' }[k] + (k === 't' ? ' ligada' : k === 'f' ? ' ligada' : ' ligado'));
-  }
   if (q.fios.some(f => (f.a === a && f.b === b) || (f.a === b && f.b === a))) return aviso('Esses dois pontos já estão ligados');
   const { pot, est } = qdRede(q), fontes = new Set([...(pot[a] || []), ...(pot[b] || [])]);
   if (fontes.size > 1) return aviso('Não dá: isso juntaria ' + ([...fontes].includes('ET') ? 'o terra com outro condutor' : [...fontes].includes('EN') ? 'fase com neutro' : 'duas fases'));
@@ -449,7 +454,7 @@ document.addEventListener('click', e => {
       const l = d.k === 'bitola' ? QD_BIT : QD_A[p.tipo], v = l[l.indexOf(p[d.k]) + n]; if (v === undefined) return;
       return qdMuda(q => { p[d.k] = v; if (p.geral && q.auto) { const bit = qdBitola(v, qdCarrQ(q)), dps = q.pecas.filter(x => x.tipo === 'dps').map(x => x.id + '.'); q.fios.forEach(f => { if (![f.a, f.b].some(t => dps.some(i => t.startsWith(i)))) f.bitola = f.a === 'ET' ? Math.min(bit, 16) : bit; }); } });
     }
-    case 'modo': qdModo = d.v; qdBorne = ''; qdMove = false; qdSel = ''; return render();
+    case 'modo': qdModo = d.v; qdBorne = qdAlvo = ''; qdMove = false; qdSel = ''; return render();
     case 'peca': qdSel = d.id; qdMove = false; return render();
     case 'vai': qdModo = 'montar'; qdMove = false; qdSel = d.id; return render();
     case 'fecha': qdSel = ''; return render();
@@ -470,20 +475,22 @@ document.addEventListener('click', e => {
       });
     }
     case 'mover': qdMove = !qdMove; return render();
-    case 'cabos': qdBorne = p.tipo === 'disj' && !p.geral ? 'C.' + p.id : p.id + '.s0'; qdModo = 'ligar'; qdSel = ''; qdRolagem = Math.max(0, (p.pos % QD_MOD) * 42 - 120); render(); return $('#qd-d').scrollIntoView({ block: 'center' });
+    case 'cabos': qdAlvo = p.id; qdBorne = qdSel = ''; qdModo = 'ligar'; return render();
+    case 'alvo': qdAlvo = d.id; return render();
+    case 'sai': return qdMuda(q => { const s = q.pecas.find(x => x.id === qdAlvo).sai; s[d.k] = !s[d.k]; });
     case 'tirar': qdSel = ''; return qdMuda(q => { q.pecas = q.pecas.filter(x => x !== p); qdSoltar(q, p.id); if (q.auto) p.geral || p.tipo === 'dr' ? qdReligar(q) : qdCompletar(q); });
     case 'usar-bitola': return qdMuda(() => { p.bitola = Number(d.v); });
     case 'borne':
+      qdAlvo = '';
       if (!qdBorne || qdBorne === d.t) { qdBorne = qdBorne ? '' : d.t; return render(); }
       { const de = qdBorne; qdBorne = ''; return qdMuda(q => qdConectar(q, de, d.t)); }
-    case 'solta-borne': qdBorne = ''; return render();
+    case 'solta-borne': qdBorne = qdAlvo = ''; return render();
     case 'tira-fio': return qdMuda(q => { q.fios.splice(d.i, 1); });
-    case 'tira-sai': return qdMuda(q => { q.pecas.find(x => 'C.' + x.id === qdBorne).sai[d.k] = false; });
     case 'completar': if (!q.pecas.length) return aviso('Coloque as peças primeiro'); qdMuda(qdCompletar); return aviso('Cabos ligados. Confira');
     case 'soltar': if (q.fios.length || qdCirc(q).some(c => c.sai.f)) qdMuda(q => { q.fios = []; qdCirc(q).forEach(c => (c.sai = { f: false, n: false, t: false })); }); return;
     case 'mat': return qdMuda((q, o) => { q.mat = !q.mat; q.fora = []; q.postos = []; });
     case 'pdf': return qdMuda(q => { q.pdf = !q.pdf; });
-    case 'desfazer': if (!qdPilha.length) return; o.quadro = JSON.parse(qdPilha.pop()); o.quadro.postos = o.materiais.filter(m => m.qd).map(m => m.qd); if (!o.quadro.pecas.some(x => x.id === qdSel)) qdSel = ''; qdBorne = ''; qdMove = false; qdSinc(o); salvar(); return render();
+    case 'desfazer': if (!qdPilha.length) return; o.quadro = JSON.parse(qdPilha.pop()); o.quadro.postos = o.materiais.filter(m => m.qd).map(m => m.qd); if (!o.quadro.pecas.some(x => x.id === qdSel)) qdSel = ''; qdBorne = qdAlvo = ''; qdMove = false; qdSinc(o); salvar(); return render();
     case 'apagar-quadro': if (!confirm('Apagar este quadro? As peças também saem dos materiais.')) return; o.quadro = null; qdPilha = []; qdSel = qdBorne = ''; qdForm = null; qdSinc(o); salvar(); render(); return window.scrollTo(0, 0);
     case 'usar': salvar(); return history.back();
   }
