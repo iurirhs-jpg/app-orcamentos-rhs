@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir rápido e funcionar sem sinal.
 // A fonte (Plus Jakarta Sans, do Google Fonts) é guardada no primeiro uso com internet.
-const VERSAO = 'rhs-orc-v12';
-const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'os.js', 'clientes.js', 'catalogo.js', 'local.js', 'voz.js', 'manifest.webmanifest', 'logo-rhs.png', 'icon-192.png', 'icon-512.png'];
+const VERSAO = 'rhs-orc-v13';
+const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'os.js', 'clientes.js', 'catalogo.js', 'local.js', 'quadro.js', 'voz.js', 'manifest.webmanifest', 'logo-rhs.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));

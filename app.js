@@ -156,7 +156,7 @@ const ADICIONAIS_PADRAO = [
   { id: 'fora', nome: 'Fora da cidade', icone: 'carro', desc: 'Deslocamento', tipo: 'valor', v: 0 },
 ];
 function configPadrao() {
-  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', pos1: true, pos30: true, posGarantia: true, posAno: false, adicionais: ADICIONAIS_PADRAO.map(a => ({ ...a })), ...MSGS_PADRAO };
+  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', pos1: true, pos30: true, posGarantia: true, posAno: false, adicionais: ADICIONAIS_PADRAO.map(a => ({ ...a })), precosPecas: {}, redeQuadro: '220', ...MSGS_PADRAO };
 }
 function bancoNovo() {
   return {
@@ -199,7 +199,7 @@ function novoOrcamento() {
   const o = {
     id: uid(), numero: db.seq++, data: hojeISO(), status: 'rascunho',
     cliente: { nome: '', telefone: '', endereco: '', cidade: '' },
-    servicos: [], materiais: [], adicionais: [], mostrarAdic: true, fotos: [],
+    servicos: [], materiais: [], adicionais: [], mostrarAdic: true, fotos: [], quadro: null,
     desconto: { tipo: 'valor', v: 0 },
     prazo: '', validade: db.config.validade || 7,
     pagamento: db.config.pagamento || '', obs: db.config.obs || '',
@@ -248,14 +248,14 @@ window.addEventListener('popstate', () => {
   const at = achar(atualId);
   if (['clientes', 'cliente', 'retorno', 'pos'].includes(t)) { tela = (t === 'cliente' && !acharCliente(cliChave)) || (t === 'retorno' && !db.retornos.some(r => r.id === retId)) ? 'clientes' : t; fecharModal(); return render(); }
   if (t === 'precos') { tela = catPreco ? 'precos' : 'catalogo'; fecharModal(); return render(); }
-  tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'adicionais', 'config'].includes(t) ? t : 'lista');
+  tela = (['editar', 'quadro'].includes(t) && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'quadro', 'ordens', 'os', 'catalogo', 'adicionais', 'config'].includes(t) ? t : 'lista');
   fecharModal(); render();
 });
 
 function render() {
   const app = $('#app');
   const nav = $('#nav');
-  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela === 'precos' || tela === 'adicionais' ? 'catalogo' : tela;
+  const editando = ['editar', 'quadro', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela === 'precos' || tela === 'adicionais' ? 'catalogo' : tela;
   nav.hidden = editando;
   document.body.classList.toggle('sem-nav', editando);
   nav.querySelectorAll('button').forEach(b => {
@@ -265,6 +265,7 @@ function render() {
   const tarefas = tarefasRetorno();
   if (tarefas) $('[data-ir="clientes"] .ib', nav).insertAdjacentHTML('beforeend', `<em class="bd">${tarefas}</em>`);
   if (tela === 'editar') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vEditar(o); if (etapa === 3) mostrarFotos(); if (etapa === 4) miniatura(o); }
+  else if (tela === 'quadro') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vQuadro(o); }
   else if (tela === 'os') { app.innerHTML = vOS(achar(atualId)); prepararAssinatura(); }
   else if (tela === 'ordens') app.innerHTML = vOrdens();
   else if (tela === 'clientes') app.innerHTML = vClientes();
@@ -276,6 +277,7 @@ function render() {
   else if (tela === 'adicionais') app.innerHTML = vAdicionais();
   else if (tela === 'config') app.innerHTML = vConfig();
   else app.innerHTML = vLista();
+  if (tela === 'quadro') qdDepois(); else document.body.style.paddingBottom = '';
 }
 
 /* ---------- telas ---------- */
@@ -379,6 +381,7 @@ function vEditar(o) {
       <div class="sub">Materiais<span data-sub="mat">${o.materiais.length ? brl(t.mat) : 'Por conta do cliente'}</span></div>
       <div class="sv" id="lst-materiais">${vItens(o, 'materiais')}</div>
       <button class="addc" data-add="materiais">${ic('box')}Adicionar material</button>
+      ${qdAvisoPreco(o)}${qdCartao(o)}
       <div class="bloco sh">
         <h3>Condições</h3><p>Aparecem no resumo do PDF.</p>
         <div class="grade2">
@@ -403,6 +406,7 @@ function vEditar(o) {
   if (o.mensagem == null) o.mensagem = mensagemPadrao(o);
   return `${topo}
     <div class="okhead"><div class="ok">${ic('check')}</div><div><h2>Tudo pronto!</h2><p>Veja como ${esc(primeiroNome(o.cliente.nome) || 'o cliente')} vai receber:</p></div></div>
+    ${qdAvisoPreco(o)}
     <div class="chat">
       <div class="who"><span class="ava">${esc(iniciais(o.cliente.nome))}</span>${esc(o.cliente.nome || 'Cliente')} · WhatsApp</div>
       <div class="bub">
@@ -511,7 +515,7 @@ document.addEventListener('input', e => {
   if (d.cfg) { db.config[d.cfg] = val; return salvar(); }
   if (d.c !== undefined) { db.catalogo[d.c][d.k] = val; salvar(); if (d.k === 'cat') { render(); aviso('Movido para ' + val); } return; }
   const o = achar(atualId); if (!o) return;
-  if (d.l) { o[d.l][d.i][d.k] = val; salvar(); return atualizarTotais(o); }
+  if (d.l) { const it = o[d.l][d.i]; it[d.k] = val; if (it.qd && d.k === 'preco') db.config.precosPecas[it.qd] = val; salvar(); return atualizarTotais(o); } // preço de peça do quadro vale para os próximos
   if (d.f) {
     setCaminho(o, d.f, val);
     if (d.f === 'cliente.nome') {
@@ -727,12 +731,10 @@ async function desenharPaginas(o) {
     y += 32;
   };
 
-  const fotos = await fotosDoPDF(o);
+  const fotos = await fotosDoPDF(o), quadro = await quadroDoPDF(o);
   novaPagina();
-  if (o.tipo === 'os') {
-    const folha = { get y() { return y; }, set y(v) { y = v; }, get ctx() { return ctx; }, U, M, CW, FIM, tx, larg, ret, redondo, linhaH, circulo, marca, quebrar, garantir, secao };
-    await corpoOS(o, folha);
-  } else corpoOrcamento();
+  const folha = { get y() { return y; }, set y(v) { y = v; }, get ctx() { return ctx; }, U, M, CW, FIM, tx, larg, ret, redondo, linhaH, circulo, marca, quebrar, garantir, secao };
+  if (o.tipo === 'os') await corpoOS(o, folha); else corpoOrcamento();
 
   function corpoOrcamento() {
   // Saudação
@@ -794,8 +796,8 @@ async function desenharPaginas(o) {
       nomeL.forEach(l => { tx(l, X_NOME, yy + 12, { sz: 12.5, w: 700 }); yy += 16; });
       detL.forEach(l => { tx(l, X_NOME, yy + 11, { sz: 10.5, cor: C.cinza }); yy += 14; });
       tx(qtdTexto(q, it.unidade), X_QTD, y + 23, { sz: 12, cor: C.texto });
-      tx(brl(it.total ?? q * (Number(it.preco) || 0)), U - M, y + 23, { sz: 12, w: 800, al: 'right' });
-      if (q !== 1 && !it.semUnit) tx(brl(it.preco) + ' cada', U - M, y + 37, { sz: 10, cor: C.cinza, al: 'right' });
+      tx(it.qd && !Number(it.preco) ? 'A combinar' : brl(it.total ?? q * (Number(it.preco) || 0)), U - M, y + 23, { sz: 12, w: 800, al: 'right' });
+      if (q !== 1 && !it.semUnit && !(it.qd && !Number(it.preco))) tx(brl(it.preco) + ' cada', U - M, y + 37, { sz: 10, cor: C.cinza, al: 'right' });
       y += h; linhaH(M, U - M, y);
     });
   };
@@ -879,6 +881,8 @@ async function desenharPaginas(o) {
       y += 4;
     });
   }
+
+  if (quadro) corpoQuadro(quadro, n++, folha);
 
   // Fotos do local, duas por linha, inteiras (sem cortar)
   if (fotos.length) {

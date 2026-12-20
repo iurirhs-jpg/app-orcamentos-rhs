@@ -374,3 +374,27 @@ label.rasc.todos { background: none; padding: 4px 14px; }
 .loc-v { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--cinza); }
 .loc-v span { flex: 1; } .loc-v input { width: 92px; text-align: right; font-weight: 700; } .loc-v select { width: 76px; font-weight: 700; }
 .loc-gr { display: block; width: 100%; max-height: 46vh; object-fit: contain; border-radius: 16px; background: #EEE9DE; min-height: 120px; }
+
+/* ---------- montador de quadro elétrico (mescla C e A) ---------- */
+.qd-ct, .qd-es, .qd-ci { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--branco); text-align: left; }
+.qd-ct .md, .qd-ci .md { flex: 1; min-width: 0; } .qd-ct b, .qd-ci b, .qd-es b { display: block; font-size: 15px; line-height: 1.25; } .qd-ct small, .qd-ci small, .qd-es small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cinza); line-height: 1.4; }
+.qd-es { align-items: flex-start; padding: 18px 16px; border-radius: 20px; margin-top: 12px; } .qd-es b { font-size: 17px; font-weight: 800; } .qd-es small { font-size: 13.5px; }
+.qd-ci i { width: 30px; height: 30px; border-radius: 10px; background: var(--navy); color: var(--amarelo); font-style: normal; font-size: 13.5px; font-weight: 800; display: grid; place-items: center; flex: none; } .qd-ci .rt { text-align: right; white-space: nowrap; }
+.qd-des { margin-left: auto; height: 44px; padding: 0 4px; border: 0; background: none; font-size: 13.5px; font-weight: 700; } .qd-des:disabled { opacity: .35; }
+.qd-d { margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain; } .qd-d svg { display: block; width: 100%; height: auto; touch-action: manipulation; } .qd-d.zoom svg { width: 580px; max-width: none; } .qd-d [data-qd] { cursor: pointer; }
+.qd-rt { margin: 16px 2px 7px; font-size: 14px; font-weight: 800; }
+.qd-op { display: flex; gap: 7px; } .qd-op button { flex: 1; min-height: 46px; padding: 4px; border: 1.5px solid var(--linha); border-radius: 13px; background: var(--branco); font-size: 14px; font-weight: 700; } .qd-op .on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.qd-op.dois { display: grid; grid-template-columns: 1fr 1fr; } .qd-op.quatro { display: grid; grid-template-columns: repeat(4, 1fr); } .qd-op.mini button { flex: none; width: 46px; min-height: 42px; }
+.sub + .qd-op { margin-top: 10px; }
+.qd-aj { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 14.5px; } .qd-aj > span { flex: 1; font-weight: 700; } .qd-aj > b { min-width: 62px; text-align: center; font-weight: 800; } .qd-aj input { width: 110px; text-align: right; font-weight: 700; } .bloco .qd-aj:first-child { margin-top: 0; } .bloco .qd-aj > b { min-width: 30px; }
+.qd-av { display: flex; align-items: center; gap: 10px; width: 100%; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--am-suave); color: #4A3800; text-align: left; font-size: 13.5px; font-weight: 600; line-height: 1.35; min-height: 44px; } .qd-av:disabled { color: #4A3800; cursor: default; } .qd-av .i { font-size: 18px; }
+.qd-ok { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: var(--verde-suave); color: #145C33; font-size: 13.5px; font-weight: 600; }
+.qd-nota { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.45; color: var(--cinza); }
+.qd-fo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; max-width: 560px; max-height: 58vh; margin: 0 auto; overflow: auto; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--creme); box-shadow: 0 -12px 36px -10px rgba(7,21,45,.4); }
+.qd-fo .cb { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .qd-fo h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; } .qd-fo .cb .btn { height: 44px; flex: none; } .qd-fo .bt2 button { background: var(--branco); } .qd-fo .bt2 .p { color: var(--nao); }
+.qd-fo.baixo { max-height: 44vh; } .qd-us { width: 100%; margin-top: 8px; border: 1.5px solid var(--linha); }
+.qd-fi { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 12px; border-radius: 14px; background: var(--branco); font-size: 13.5px; font-weight: 600; } .qd-fi span { flex: 1; min-width: 0; } .qd-fi select { width: 112px; padding: 9px 8px; } .qd-fi .x { width: 44px; display: grid; place-items: center; }
+.qd-pc label { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 14px; color: var(--navy); } .qd-pc label span { flex: 1; } .qd-pc small { display: block; font-size: 12.5px; font-weight: 500; color: var(--cinza); } .qd-pc input { width: 112px; text-align: right; font-weight: 700; }
+.qd-tt { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--linha); font-weight: 800; }
+.foot .go.cheio { width: 100%; margin: 0; justify-content: center; }
+body:has(.qd-fo) .aviso { bottom: auto; top: calc(70px + env(safe-area-inset-top)); }
