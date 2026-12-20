@@ -315,7 +315,7 @@ function vLista() {
     <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
     <div class="regua" style="margin-top:12px"></div>
     <div class="hi"><small>${esc(saudacao())}</small><h1>Seus orçamentos</h1></div>
-    <button class="novo sh" data-acao="novo"><span><b>Novo orçamento</b><small>Leva uns 2 minutos</small></span><span class="selo"></span><span class="go">${ic('plus')}</span></button>
+    <button class="novo sh" data-acao="novo"><span><b>Novo orçamento</b><small>Leva uns 2 minutos</small></span><svg class="fio" viewBox="0 0 328 86" preserveAspectRatio="none" aria-hidden="true"><path d="M-300 75H204C234 75 226 43 258 43"/><path class="luz" pathLength="100" d="M-6 75H204C234 75 226 43 258 43"/></svg><span class="go">${ic('plus')}</span></button>
     <button class="voz-ini sh" data-voz="abrir"><span class="mi">${ic('mic')}</span><span><b>Falar o orçamento</b><small>Diga o cliente e os serviços</small></span></button>
     ${semPreco ? `<p class="dica-ini">Primeiro passo: coloque seus preços em <b>Serviços</b> e seus dados em <b>Empresa</b>.</p>` : ''}
     ${aprov.length || esperando.length ? `<div class="chips">
@@ -597,12 +597,12 @@ document.addEventListener('click', async e => {
   }
 });
 
-/* O "+" vira um raio por meio segundo e só então abre o orçamento (pedido de Iuri, 20/12/2026). */
+/* A luz corre pelo fio do cartão, o "+" vira um raio por meio segundo e só então abre o orçamento (pedido de Iuri, 20/12/2026). */
 function raioNovo(b) {
   if (b.classList.contains('raio')) return; // toque duplo não cria dois
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return ir('novo');
   b.classList.add('raio'); $('.go', b).insertAdjacentHTML('beforeend', ic('zap'));
-  setTimeout(() => { if (b.isConnected) ir('novo'); }, 520); // saiu da tela antes: não cria
+  setTimeout(() => { if (b.isConnected) ir('novo'); }, 620); // saiu da tela antes: não cria
 }
 
 /* ---------- utilidades ---------- */
