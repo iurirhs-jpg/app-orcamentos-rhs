@@ -36,6 +36,9 @@ const qtdTexto = (q, u = 'un') => {
 /* Ícones de linha (24×24, traço 2). */
 const ICONES = {
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  lua: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.500z"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  escada: '<path d="M8 3 5 21M16 3l3 18M7.500 7h9M6.800 12h10.400M6 17h12"/>', carro: '<path d="M5 16V11l2-5h10l2 5v5M3 11h18v6H3zM6 17v2M18 17v2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   building: '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/>',
@@ -145,8 +148,15 @@ const MSGS_PADRAO = {
 };
 const ROTULOS_MSG = { msgOrc: 'Ao enviar o orçamento', msgLembrete: 'Ao lembrar do orçamento', msgOSAgenda: 'Ao enviar o agendamento da OS', msgOSFim: 'Ao enviar a OS concluída' };
 
+// Adicionais de dificuldade. Começam sem valor: quem diz quanto aumenta é o usuário.
+const ADICIONAIS_PADRAO = [
+  { id: 'noite', nome: 'Noite', icone: 'lua', desc: 'Depois do horário comercial', tipo: 'pct', v: 0 },
+  { id: 'folga', nome: 'Fim de semana ou feriado', icone: 'cal', desc: 'Sábado, domingo ou feriado', tipo: 'pct', v: 0 },
+  { id: 'altura', nome: 'Altura ou difícil acesso', icone: 'escada', desc: 'Escada alta, forro, telhado', tipo: 'pct', v: 0 },
+  { id: 'fora', nome: 'Fora da cidade', icone: 'carro', desc: 'Deslocamento', tipo: 'valor', v: 0 },
+];
 function configPadrao() {
-  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', pos1: true, pos30: true, posGarantia: true, posAno: false, ...MSGS_PADRAO };
+  return { nome: 'RHS Soluções Elétricas', responsavel: '', telefone: '', email: '', cnpj: '', regiao: 'Itapema e região', instagram: '@rhseletrica', logo: null, validade: 7, pagamento: '', obs: OBS_PADRAO, whats: 'business', pos1: true, pos30: true, posGarantia: true, posAno: false, adicionais: ADICIONAIS_PADRAO.map(a => ({ ...a })), ...MSGS_PADRAO };
 }
 function bancoNovo() {
   return {
@@ -176,17 +186,20 @@ function aviso(msg) {
 
 function totais(o) {
   const soma = l => l.reduce((s, i) => s + (Number(i.qtd) || 0) * (Number(i.preco) || 0), 0);
-  const serv = soma(o.servicos), mat = soma(o.materiais), sub = serv + mat;
+  const serv = soma(o.servicos), mat = soma(o.materiais);
+  // Porcentagem conta só sobre a mão de obra; uma não incide sobre a outra.
+  const adics = (o.adicionais || []).map(a => ({ ...a, valor: Math.round((a.tipo === 'pct' ? serv * (Number(a.v) || 0) / 100 : Number(a.v) || 0) * 100) / 100 }));
+  const adic = adics.reduce((s, a) => s + a.valor, 0), sub = serv + adic + mat;
   let desc = o.desconto.tipo === 'pct' ? sub * (Number(o.desconto.v) || 0) / 100 : (Number(o.desconto.v) || 0);
   desc = Math.min(Math.max(desc, 0), sub);
-  return { serv, mat, sub, desc, total: sub - desc };
+  return { serv, mat, adic, adics, sub, desc, total: sub - desc };
 }
 
 function novoOrcamento() {
   const o = {
     id: uid(), numero: db.seq++, data: hojeISO(), status: 'rascunho',
     cliente: { nome: '', telefone: '', endereco: '', cidade: '' },
-    servicos: [], materiais: [],
+    servicos: [], materiais: [], adicionais: [], mostrarAdic: true, fotos: [],
     desconto: { tipo: 'valor', v: 0 },
     prazo: '', validade: db.config.validade || 7,
     pagamento: db.config.pagamento || '', obs: db.config.obs || '',
@@ -223,7 +236,7 @@ const linkWhats = (tel, texto) => `https://wa.me/${foneWhats(tel)}?text=${encode
 /* ---------- navegação ---------- */
 function ir(t, id) {
   if (t === 'novo') { atualId = novoOrcamento().id; t = 'editar'; etapa = 1; }
-  else if (id) { atualId = id; const o = achar(id); etapa = o && o.status !== 'rascunho' ? 3 : (o && (o.servicos.length || o.materiais.length) ? 2 : 1); }
+  else if (id) { atualId = id; const o = achar(id); etapa = o && o.status !== 'rascunho' ? 4 : (o && (o.servicos.length || o.materiais.length) ? 2 : 1); }
   tela = t;
   if (location.hash !== '#' + t) history.pushState(null, '', '#' + t);
   render();
@@ -235,14 +248,14 @@ window.addEventListener('popstate', () => {
   const at = achar(atualId);
   if (['clientes', 'cliente', 'retorno', 'pos'].includes(t)) { tela = (t === 'cliente' && !acharCliente(cliChave)) || (t === 'retorno' && !db.retornos.some(r => r.id === retId)) ? 'clientes' : t; fecharModal(); return render(); }
   if (t === 'precos') { tela = catPreco ? 'precos' : 'catalogo'; fecharModal(); return render(); }
-  tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'config'].includes(t) ? t : 'lista');
+  tela = (t === 'editar' && (!at || at.tipo === 'os')) ? 'lista' : (t === 'os' && at?.tipo !== 'os') ? 'ordens' : (['lista', 'editar', 'ordens', 'os', 'catalogo', 'adicionais', 'config'].includes(t) ? t : 'lista');
   fecharModal(); render();
 });
 
 function render() {
   const app = $('#app');
   const nav = $('#nav');
-  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela === 'precos' ? 'catalogo' : tela;
+  const editando = ['editar', 'os', 'retorno'].includes(tela), aba = tela === 'cliente' || tela === 'pos' ? 'clientes' : tela === 'precos' || tela === 'adicionais' ? 'catalogo' : tela;
   nav.hidden = editando;
   document.body.classList.toggle('sem-nav', editando);
   nav.querySelectorAll('button').forEach(b => {
@@ -251,7 +264,7 @@ function render() {
   });
   const tarefas = tarefasRetorno();
   if (tarefas) $('[data-ir="clientes"] .ib', nav).insertAdjacentHTML('beforeend', `<em class="bd">${tarefas}</em>`);
-  if (tela === 'editar') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vEditar(o); if (etapa === 3) miniatura(o); }
+  if (tela === 'editar') { const o = achar(atualId); if (!o) return ir('lista'); app.innerHTML = vEditar(o); if (etapa === 3) mostrarFotos(); if (etapa === 4) miniatura(o); }
   else if (tela === 'os') { app.innerHTML = vOS(achar(atualId)); prepararAssinatura(); }
   else if (tela === 'ordens') app.innerHTML = vOrdens();
   else if (tela === 'clientes') app.innerHTML = vClientes();
@@ -260,6 +273,7 @@ function render() {
   else if (tela === 'pos') app.innerHTML = vPos();
   else if (tela === 'catalogo') app.innerHTML = vCatalogo();
   else if (tela === 'precos') app.innerHTML = vPrecos();
+  else if (tela === 'adicionais') app.innerHTML = vAdicionais();
   else if (tela === 'config') app.innerHTML = vConfig();
   else app.innerHTML = vLista();
 }
@@ -314,7 +328,7 @@ function vLista() {
 
 function vSteps() {
   const p = (n, rot) => `<button class="st ${etapa > n ? 'done' : etapa === n ? 'now' : ''}" data-etapa="${n}"><span class="n">${etapa > n ? ic('check') : n}</span>${rot}</button>`;
-  return `<div class="steps">${p(1, 'Cliente')}<span class="ln ${etapa > 1 ? 'done' : ''}"></span>${p(2, 'Serviços')}<span class="ln ${etapa > 2 ? 'done' : ''}"></span>${p(3, 'Enviar')}</div>`;
+  return `<div class="steps quatro">${p(1, 'Cliente')}<span class="ln ${etapa > 1 ? 'done' : ''}"></span>${p(2, 'Serviços')}<span class="ln ${etapa > 2 ? 'done' : ''}"></span>${p(3, 'Local')}<span class="ln ${etapa > 3 ? 'done' : ''}"></span>${p(4, 'Enviar')}</div>`;
 }
 
 function vItens(o, lista) {
@@ -382,6 +396,9 @@ function vEditar(o) {
       </div>
       ${rodape('Continuar', 3)}`;
   }
+
+  if (etapa === 3) return `${topo}${vLocal(o)}
+    <div class="foot"><div class="in"><div><small data-rot>${rotuloTotal(o)}</small><b data-total>${brl(t.total)}</b></div><button class="go" data-etapa="4">Continuar${ic('arrow')}</button></div></div>`;
 
   if (o.mensagem == null) o.mensagem = mensagemPadrao(o);
   return `${topo}
@@ -471,7 +488,7 @@ function excluirRascunhos() {
   const ids = new Set(rascMarcados()), n = ids.size;
   if (!n || !confirm(`Excluir ${n === 1 ? 'este rascunho' : `estes ${n} rascunhos`}? Não dá para desfazer.`)) return;
   db.orcamentos = db.orcamentos.filter(o => !(ids.has(o.id) && ehRascunho(o)));
-  salvar(); fecharModal(); render(); aviso(n === 1 ? 'Rascunho excluído' : `${n} rascunhos excluídos`);
+  salvar(); limparFotos(); fecharModal(); render(); aviso(n === 1 ? 'Rascunho excluído' : `${n} rascunhos excluídos`);
 }
 
 function fecharModal() { sairCatalogo(); const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
@@ -517,7 +534,8 @@ document.addEventListener('change', async e => {
       const novo = JSON.parse(await el.files[0].text());
       if (!novo.config || !Array.isArray(novo.orcamentos)) throw new Error();
       if (!confirm(`Restaurar a cópia com ${novo.orcamentos.length} orçamento(s)? Os dados atuais serão substituídos.`)) return;
-      db = completar(novo); salvar(); render(); aviso('Cópia restaurada');
+      const falhas = await importarFotos(novo);
+      db = completar(novo); salvar(); render(); aviso(falhas ? `Cópia restaurada, mas ${falhas} foto(s) não couberam` : 'Cópia restaurada');
     } catch { aviso('Arquivo inválido'); }
   }
 });
@@ -538,8 +556,8 @@ document.addEventListener('click', async e => {
   const o = achar(atualId);
   if (d.etapa && o) {
     const n = Number(d.etapa);
-    if (n === 3 && !o.servicos.length && !o.materiais.length) { etapa = 2; render(); return aviso('Adicione pelo menos um serviço'); }
-    if (n === 3 && etapa !== 3) o.mensagem = mensagemPadrao(o);
+    if (n >= 3 && !o.servicos.length && !o.materiais.length) { etapa = 2; render(); return aviso('Adicione pelo menos um serviço'); }
+    if (n === 4 && etapa !== 4) o.mensagem = mensagemPadrao(o);
     etapa = n; render(); return window.scrollTo(0, 0);
   }
   if (d.qtd && o) {
@@ -562,12 +580,12 @@ document.addEventListener('click', async e => {
     case 'excluir-rascunhos': return excluirRascunhos();
     case 'addcat': return novoServico();
     case 'semlogo': db.config.logo = null; salvar(); return render();
-    case 'exportar': return baixar(new Blob([JSON.stringify(db)], { type: 'application/json' }), `copia-orcamentos-rhs-${hojeISO()}.json`);
+    case 'exportar': return comBotao(b, exportarCopia);
     case 'duplicar': {
-      const c = JSON.parse(JSON.stringify(o)); Object.assign(c, { id: uid(), numero: db.seq++, data: hojeISO(), status: 'rascunho', enviadoEm: null, mensagem: null });
+      const c = JSON.parse(JSON.stringify(o)); Object.assign(c, { id: uid(), numero: db.seq++, data: hojeISO(), status: 'rascunho', enviadoEm: null, mensagem: null, fotos: [] }); // as fotos são do local do outro cliente
       db.orcamentos.unshift(c); salvar(); aviso('Cópia criada'); return ir('editar', c.id);
     }
-    case 'excluir': if (confirm('Excluir este orçamento?')) { db.orcamentos = db.orcamentos.filter(x => x !== o); salvar(); history.back(); } return;
+    case 'excluir': if (confirm('Excluir este orçamento?')) { db.orcamentos = db.orcamentos.filter(x => x !== o); salvar(); limparFotos(); history.back(); } return;
     case 'ver': return verPDF(o, b);
     case 'baixar': return comBotao(b, async () => baixar(await gerarPDF(o), nomeArquivo(o)));
     case 'compartilhar': return compartilhar(o, b);
@@ -709,6 +727,7 @@ async function desenharPaginas(o) {
     y += 32;
   };
 
+  const fotos = await fotosDoPDF(o);
   novaPagina();
   if (o.tipo === 'os') {
     const folha = { get y() { return y; }, set y(v) { y = v; }, get ctx() { return ctx; }, U, M, CW, FIM, tx, larg, ret, redondo, linhaH, circulo, marca, quebrar, garantir, secao };
@@ -775,19 +794,28 @@ async function desenharPaginas(o) {
       nomeL.forEach(l => { tx(l, X_NOME, yy + 12, { sz: 12.5, w: 700 }); yy += 16; });
       detL.forEach(l => { tx(l, X_NOME, yy + 11, { sz: 10.5, cor: C.cinza }); yy += 14; });
       tx(qtdTexto(q, it.unidade), X_QTD, y + 23, { sz: 12, cor: C.texto });
-      tx(brl(q * (Number(it.preco) || 0)), U - M, y + 23, { sz: 12, w: 800, al: 'right' });
-      if (q !== 1) tx(brl(it.preco) + ' cada', U - M, y + 37, { sz: 10, cor: C.cinza, al: 'right' });
+      tx(brl(it.total ?? q * (Number(it.preco) || 0)), U - M, y + 23, { sz: 12, w: 800, al: 'right' });
+      if (q !== 1 && !it.semUnit) tx(brl(it.preco) + ' cada', U - M, y + 37, { sz: 10, cor: C.cinza, al: 'right' });
       y += h; linhaH(M, U - M, y);
     });
   };
   let n = 1;
-  if (o.servicos.length) itens(o.servicos, 'O que vamos fazer', n++);
+  const adicionais = adicLinhas(o);
+  if (o.servicos.length) itens(servicosPDF(o), 'O que vamos fazer', n++);
+  adicionais.forEach(a => {
+    garantir(32); ret(M, y + 1, CW, 30, C.amClaro);
+    tx('+', M + 10, y + 21, { sz: 14, w: 800, al: 'center' });
+    tx('Adicional: ' + quebrar(a.nome || 'outro', LARG_NOME, 12, 700)[0], X_NOME, y + 20, { sz: 12, w: 700 });
+    tx(brl(a.valor), U - M, y + 20, { sz: 12, w: 800, al: 'right' });
+    y += 32; linhaH(M, U - M, y);
+  });
   if (o.materiais.length) itens(o.materiais, 'Materiais', n++);
 
   // Totais (só quando há materiais ou desconto; senão o total já está no resumo)
   if (o.materiais.length || t.desc) {
     const linhas = [];
-    if (o.servicos.length) linhas.push(['Mão de obra', brl(t.serv)]);
+    if (o.servicos.length) linhas.push(['Mão de obra', brl(adicionais.length ? t.serv : t.serv + t.adic)]);
+    if (adicionais.length) linhas.push(['Adicionais', brl(t.adic)]);
     if (o.materiais.length) linhas.push(['Materiais', brl(t.mat)]);
     if (t.desc) linhas.push(['Desconto' + (o.desconto.tipo === 'pct' ? ` (${Number(o.desconto.v).toLocaleString('pt-BR')}%)` : ''), '− ' + brl(t.desc)]);
     garantir(linhas.length * 20 + 50); y += 12;
@@ -850,6 +878,22 @@ async function desenharPaginas(o) {
       linhas.forEach(l => { tx(l, M, y + 10, { sz: 10, cor: C.cinza }); y += 15.5; });
       y += 4;
     });
+  }
+
+  // Fotos do local, duas por linha, inteiras (sem cortar)
+  if (fotos.length) {
+    const lw = (CW - 16) / 2, hf = 250, hl = hf + 26;
+    garantir(54 + hl); secao(n++, 'Fotos do local');
+    for (let i = 0; i < fotos.length; i += 2) {
+      garantir(hl);
+      fotos.slice(i, i + 2).forEach((f, j) => {
+        const x = M + j * (lw + 16), k = Math.min(lw / f.img.width, hf / f.img.height), w = f.img.width * k, h = f.img.height * k;
+        ctx.save(); caminhoRedondo(x, y, lw, hf, 14); ctx.clip(); ret(x, y, lw, hf, C.bege);
+        ctx.drawImage(f.img, x + (lw - w) / 2, y + (hf - h) / 2, w, h); ctx.restore();
+        tx(quebrar(f.legenda || `Foto ${i + j + 1}`, lw, 10.5)[0], x, y + hf + 15, { sz: 10.5, cor: C.cinza });
+      });
+      y += hl;
+    }
   }
 
   }

@@ -356,3 +356,21 @@ label.rasc.todos { background: none; padding: 4px 14px; }
 .assin-sit { display: flex; align-items: center; gap: 8px; margin: 16px 2px 10px; font-size: 14px; font-weight: 700; color: var(--cinza); }
 .assin-sit.ok { color: var(--verde); }
 .assin-sit + .zap { margin-top: 0; }
+
+/* ---------- etapa Local: adicionais e fotos (opção C) ---------- */
+.steps.quatro { gap: 5px; } .steps.quatro .st { font-size: 12px; gap: 5px; } .steps.quatro .st .n { width: 24px; height: 24px; }
+.loc-ft { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.loc-ft button { position: relative; padding: 0; border: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 1.18; background: #EEE9DE; }
+.loc-ft img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.loc-ft em { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0; background: rgba(7,21,45,.82); color: #fff; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.loc-bt { display: flex; gap: 8px; } .loc-bt .addc { flex: 1; cursor: pointer; } .loc-bt .i { font-size: 20px; }
+.loc-bt input { position: absolute; width: 1px; height: 1px; opacity: 0; } .loc-bt .addc:focus-within { outline: 2px solid var(--navy); outline-offset: 2px; }
+.loc-l { margin-top: 9px; padding: 11px 14px 11px 12px; border-radius: 18px; background: var(--branco); }
+.loc-l .l1 { display: flex; align-items: center; gap: 12px; } .loc-l .md { flex: 1; min-width: 0; } .loc-l b { display: block; font-size: 14.5px; line-height: 1.25; } .loc-l small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--cinza); }
+.loc-sw { position: relative; width: 50px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 99px; background: #CFC7B6; }
+.loc-sw::before { content: ''; position: absolute; inset: -8px; }
+.loc-sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.loc-sw.on { background: var(--verde); } .loc-sw.on::after { transform: translateX(20px); }
+.loc-v { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13.5px; font-weight: 600; color: var(--cinza); }
+.loc-v span { flex: 1; } .loc-v input { width: 92px; text-align: right; font-weight: 700; } .loc-v select { width: 76px; font-weight: 700; }
+.loc-gr { display: block; width: 100%; max-height: 46vh; object-fit: contain; border-radius: 16px; background: #EEE9DE; min-height: 120px; }

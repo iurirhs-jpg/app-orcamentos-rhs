@@ -16,6 +16,7 @@ function novaOS(orc) {
     cliente: orc ? { ...orc.cliente } : { nome: '', telefone: '', endereco: '', cidade: '' },
     servicos: copia('servicos'), materiais: copia('materiais'),
     desconto: orc ? { ...orc.desconto } : { tipo: 'valor', v: 0 },
+    adicionais: orc ? (orc.adicionais || []).map(a => ({ ...a })) : [], mostrarAdic: orc ? orc.mostrarAdic !== false : true,
     agendaData: '', agendaHora: '', tecnico: db.config.responsavel || '',
     problema: '', relatorio: '', inicio: '', termino: '', garantia: '',
     mostrarValores: !orc, assinatura: null,
@@ -24,7 +25,7 @@ function novaOS(orc) {
   return o;
 }
 /* A assinatura vale para o que estava escrito na hora. Se a OS mudar depois, precisa assinar de novo. */
-const conteudoOS = o => JSON.stringify([o.cliente, o.servicos, o.materiais, o.desconto, o.agendaData, o.agendaHora, o.tecnico, o.problema, o.relatorio, o.inicio, o.termino, o.garantia, o.mostrarValores]);
+const conteudoOS = o => JSON.stringify([o.cliente, o.servicos, o.materiais, o.desconto, o.agendaData, o.agendaHora, o.tecnico, o.problema, o.relatorio, o.inicio, o.termino, o.garantia, o.mostrarValores, ...(o.adicionais?.length ? [o.adicionais, o.mostrarAdic] : [])]); // sem adicional, igual ao que já foi assinado antes
 const assinaturaVale = o => !!o.assinatura && o.assinatura.base === conteudoOS(o);
 
 /* ---------- telas: opção B, passo a passo (escolha de Iuri, 19/12/2026) ----------
@@ -112,7 +113,8 @@ function vOS(o) {
   return `${topo}
     <div class="ask"><h2>${nome ? `Tudo certo, ${esc(nome)}?` : 'Tudo certo?'}</h2><p>O cliente confere e assina com o dedo.</p></div>
     <div class="bloco sh"><h3>${feitos} de ${o.servicos.length} serviço${o.servicos.length === 1 ? '' : 's'} feito${feitos === 1 ? '' : 's'}</h3>
-      ${o.servicos.map(s => `<div class="res ${s.feito ? 'f' : ''}">${ic(s.feito ? 'check' : 'minus')}<span>${esc(s.nome || '—')}${s.feito ? '' : ' (não feito)'}</span><b>${o.mostrarValores ? brl((Number(s.qtd) || 0) * (Number(s.preco) || 0)) : qtdTexto(Number(s.qtd) || 0, s.unidade)}</b></div>`).join('')}
+      ${servicosPDF(o).map(s => `<div class="res ${s.feito ? 'f' : ''}">${ic(s.feito ? 'check' : 'minus')}<span>${esc(s.nome || '—')}${s.feito ? '' : ' (não feito)'}</span><b>${o.mostrarValores ? brl(s.total) : qtdTexto(Number(s.qtd) || 0, s.unidade)}</b></div>`).join('')}
+      ${o.mostrarValores ? adicLinhas(o).map(a => `<div class="res">${ic('plus')}<span>Adicional: ${esc(a.nome)}</span><b>${brl(a.valor)}</b></div>`).join('') : ''}
       ${o.mostrarValores ? `<div class="res tot"><span>Total${o.materiais.length ? ' com materiais' : ''}${t.desc ? ' e desconto' : ''}</span><b>${brl(t.total)}</b></div>` : ''}
       <label class="chave">Mostrar valores na OS<input type="checkbox" data-os-valores${o.mostrarValores ? ' checked' : ''}></label>
     </div>
@@ -277,15 +279,16 @@ async function corpoOS(o, f) {
       nomeL.forEach((l, k) => tx(l, X, y0 + 23 + k * 16, { sz: 12.5, w: 700 }));
       detL.forEach((l, k) => tx(l, X, y0 + 22 + nomeL.length * 16 + k * 14, { sz: 10.5, cor: C.cinza }));
       tx(qtdTexto(q, it.unidade), o.mostrarValores ? U - M - 100 : U - M, y0 + 23, { sz: 12, cor: C.texto, al: 'right' });
-      if (o.mostrarValores) tx(brl(q * (Number(it.preco) || 0)), U - M, y0 + 23, { sz: 12, w: 800, al: 'right' });
+      if (o.mostrarValores) tx(brl(it.total ?? q * (Number(it.preco) || 0)), U - M, y0 + 23, { sz: 12, w: 800, al: 'right' });
       f.y += h; linhaH(M, U - M, f.y);
     });
   };
   paragrafo('Pedido do cliente', o.problema);
-  tabela(o.servicos, 'Serviços', true);
+  tabela(servicosPDF(o), 'Serviços', true);
   tabela(o.materiais, 'Materiais usados', false);
   if (o.mostrarValores && (o.servicos.length || o.materiais.length)) {
     const t = totais(o); garantir(62); f.y += 10;
+    adicLinhas(o).forEach(a => { garantir(20); tx('Adicional: ' + a.nome, U - M - 130, f.y + 12, { sz: 11.5, cor: C.cinza, al: 'right' }); tx(brl(a.valor), U - M, f.y + 12, { sz: 11.5, w: 700, al: 'right' }); f.y += 20; });
     if (t.desc) { tx('Desconto', U - M - 130, f.y + 12, { sz: 11.5, cor: C.cinza, al: 'right' }); tx('− ' + brl(t.desc), U - M, f.y + 12, { sz: 11.5, w: 700, al: 'right' }); f.y += 20; }
     tx('TOTAL', U - M - 160, f.y + 22, { sz: 10.5, w: 800, al: 'right' }); tx(brl(t.total), U - M, f.y + 24, { sz: 20, w: 800, al: 'right' });
     f.y += 32;

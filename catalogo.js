@@ -112,7 +112,8 @@ function vCatalogo() {
     <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
     <div class="regua" style="margin-top:12px"></div>
     <div class="hi"><small>Toque na categoria para pôr seus preços</small><h1>Serviços e preços</h1></div>
-    ${grade('data-prcat', l => l.length ? `${l.filter(([c]) => Number(c.preco)).length} de ${l.length} com preço` : 'Nenhum ainda')}`;
+    ${grade('data-prcat', l => l.length ? `${l.filter(([c]) => Number(c.preco)).length} de ${l.length} com preço` : 'Nenhum ainda')}
+    <button class="addc" data-loc="config">${ic('ajuste')}Adicionais de dificuldade</button>`;
 }
 function vPrecos() {
   const l = daCategoria(catPreco);
