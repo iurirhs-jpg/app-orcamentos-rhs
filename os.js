@@ -53,15 +53,15 @@ function cartaoOS(o) {
 }
 function vOrdens() {
   const chave = o => (o.agendaData || '9999') + (o.agendaHora || '99');
-  const abertas = db.ordens.filter(o => o.status === 'aberta' || o.status === 'andamento').sort((a, b) => chave(a).localeCompare(chave(b)));
+  const abertas = db.ordens.filter(osAberta).sort((a, b) => chave(a).localeCompare(chave(b)));
   const fim = db.ordens.filter(o => !abertas.includes(o));
-  const grupo = (t, l) => l.length ? `<div class="grp">${t}<span>${l.length}</span></div><div class="cards">${l.map(cartaoOS).join('')}</div>` : '';
+  const grupo = (t, l, g) => l.length ? `${topoGrupo(t, l.length, g)}<div class="cards">${l.map(cartaoOS).join('')}</div>` : '';
   return `
     <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
     <div class="regua" style="margin-top:12px"></div>
     <div class="hi"><small>Cada ordem mostra o passo em que está</small><h1>Ordens de serviço</h1></div>
     <button class="novo sh" data-os="nova"><span><b>Nova ordem de serviço</b><small>De um orçamento ou em branco</small></span><svg class="fio circ" viewBox="0 0 328 86" preserveAspectRatio="none" aria-hidden="true"><g class="tr"><path d="M158 11H236L262 35"/><path d="M128 75H236L262 51"/><path d="M286 -6V20"/><path d="M286 92V66"/><path d="M340 43H309"/><circle cx="154" cy="11" r="4"/><circle cx="124" cy="75" r="4"/></g><path class="luz" pathLength="100" d="M158 11H236L262 35"/><path class="luz" pathLength="100" d="M128 75H236L262 51"/><path class="luz" pathLength="100" d="M286 -6V20"/><path class="luz" pathLength="100" d="M286 92V66"/><path class="luz" pathLength="100" d="M340 43H309"/></svg><span class="go">${ic('plus')}</span></button>
-    ${grupo('A fazer', abertas)}${grupo('Encerradas', fim)}
+    ${grupo('A fazer', abertas, 'fazer')}${grupo('Encerradas', fim, 'encerradas')}
     ${db.ordens.length ? '' : '<div class="vazio">Nenhuma ordem de serviço ainda.</div>'}`;
 }
 
@@ -214,7 +214,7 @@ document.addEventListener('click', e => {
     case 'reassinar': o.assinatura = null; salvar(); return render();
     case 'limpar': if (traco) { traco.x.clearRect(0, 0, traco.c.width, traco.c.height); traco.desenhou = false; traco.caixa = null; } o.assinatura = null; salvar(); return situacaoAssinatura();
     case 'salvar-assin': return salvarAssinatura(o);
-    case 'excluir': if (confirm(`Excluir a ${numPDF(o)}?`)) { db.ordens = db.ordens.filter(x => x !== o); salvar(); history.back(); } return;
+    case 'excluir': return exConfirmar([o], () => history.back());
   }
 });
 document.addEventListener('change', e => {

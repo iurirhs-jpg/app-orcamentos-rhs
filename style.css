@@ -340,7 +340,17 @@ canvas.assin { height: 190px; touch-action: none; }
 .pr .nm b { display: block; font-size: 14.5px; line-height: 1.25; } .pr .nm small { font-size: 12.5px; color: var(--cinza); }
 .pr .vl { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--cinza); }
 .pr .vl input { width: 96px; padding: 11px 10px; text-align: right; font-weight: 700; }
-.pr .btn { margin-top: 8px; padding: 0 4px; }/* ---------- excluir rascunhos ---------- */
+.pr .btn { margin-top: 8px; padding: 0 4px; }
+/* ---------- excluir orçamentos e ordens ---------- */
+.grp div span { margin-left: 8px; }
+.folha.exc { padding: 22px 20px calc(16px + env(safe-area-inset-bottom)); text-align: center; overflow: auto; }
+.exc .lixo { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--nao-suave); color: var(--nao); font-size: 26px; }
+.exc h3 { margin: 12px 0 0; font-size: 20px; font-weight: 800; }
+.exc ul { list-style: none; margin: 14px 0 0; padding: 4px 14px; border-radius: 16px; background: var(--branco); text-align: left; }
+.exc li { padding: 10px 0; } .exc li + li { border-top: 1px solid var(--linha); } .exc li b, .exc li small { display: block; overflow-wrap: anywhere; } .exc li small { font-size: 12.5px; color: var(--cinza); }
+.exc p { margin: 12px 0 14px; font-size: 14px; color: var(--cinza); } .exc .alerta { margin-bottom: 0; color: var(--nao); text-align: left; }
+.exc .btn { width: 100%; flex: none; } .exc .larga { margin-top: 8px; }
+
 .lnk { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: -12px 0; padding: 0 2px; border: 0; background: none; font-size: 13.5px; font-weight: 700; color: var(--nao); }
 label.rasc { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 12px 14px; border-radius: 16px; background: var(--branco); color: var(--navy); font-size: 15px; cursor: pointer; }
 label.rasc.todos { background: none; padding: 4px 14px; }

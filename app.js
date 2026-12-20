@@ -303,13 +303,11 @@ function cartao(o) {
   </div>`;
 }
 function vLista() {
-  const f = filtro.trim().toLowerCase();
-  const todos = db.orcamentos.filter(o => !f || (o.cliente.nome + ' ' + num(o)).toLowerCase().includes(f));
+  const f = filtro.trim(), todos = db.orcamentos.filter(naBusca);
   const esperando = todos.filter(o => o.status === 'enviado');
   const outros = todos.filter(o => o.status !== 'enviado');
   const mes = hojeISO().slice(0, 7);
   const aprov = db.orcamentos.filter(o => o.status === 'aprovado' && o.data.startsWith(mes));
-  const rasc = db.orcamentos.filter(ehRascunho).length;
   const semPreco = db.catalogo.every(c => !Number(c.preco));
   return `
     <div class="top"><img src="${db.config.logo || LOGO_PADRAO}" alt=""><span>${esc(db.config.nome)}</span></div>
@@ -323,8 +321,8 @@ function vLista() {
       ${esperando.length ? `<span class="chip esp">${ic('clock')}${esperando.length} aguardando</span>` : ''}
     </div>` : ''}
     ${db.orcamentos.length > 4 ? `<input class="busca" type="search" placeholder="Buscar cliente ou número" value="${esc(filtro)}" data-filtro>` : ''}
-    ${esperando.length ? `<div class="grp">Aguardando resposta<span>${esperando.length}</span></div><div class="cards">${esperando.map(cartao).join('')}</div>` : ''}
-    ${outros.length ? `<div class="grp">Recentes${rasc ? `<button class="lnk" data-acao="rascunhos">${ic('trash')}Excluir rascunhos (${rasc})</button>` : `<span>${outros.length}</span>`}</div><div class="cards">${outros.map(cartao).join('')}</div>` : ''}
+    ${esperando.length ? `${topoGrupo('Aguardando resposta', esperando.length, 'espera')}<div class="cards">${esperando.map(cartao).join('')}</div>` : ''}
+    ${outros.length ? `${topoGrupo('Recentes', outros.length, 'recentes')}<div class="cards">${outros.map(cartao).join('')}</div>` : ''}
     ${!todos.length ? `<div class="vazio">${f ? 'Nada encontrado.' : 'Nenhum orçamento ainda.'}</div>` : ''}`;
 }
 
@@ -471,30 +469,6 @@ function vConfig() {
     </div>`;
 }
 
-/* Rascunhos parados: marca vários e exclui de uma vez. Só mexe em orçamento com situação "rascunho". */
-const ehRascunho = o => o.status === 'rascunho';
-function abrirRascunhos() {
-  const m = $('#modal'), l = db.orcamentos.filter(ehRascunho);
-  if (!l.length) return;
-  m.innerHTML = `<div class="folha"><header><h3>Excluir rascunhos</h3><button class="btn" data-fechar>Fechar</button></header><div class="corpo">
-    <label class="rasc todos"><input type="checkbox" data-rasctodos><span class="md"><b>Selecionar todos</b></span></label>
-    ${l.map(o => { const n = o.servicos.length + o.materiais.length; return `<label class="rasc"><input type="checkbox" data-rasc="${o.id}"><span class="md"><b>${esc(o.cliente.nome || 'Sem cliente')}</b><small>${o.data === hojeISO() ? 'Hoje' : dataCurta(o.data)} · ${num(o)} · ${n ? `${n} ${n === 1 ? 'item' : 'itens'}` : 'sem serviços'}${ordemDe(o) ? ' · tem OS' : ''}</small></span><b>${brl(totais(o).total)}</b></label>`; }).join('')}
-    </div><div class="rasc-pe"><button class="btn perigo-cheio" data-acao="excluir-rascunhos" disabled>Escolha os rascunhos</button></div></div>`;
-  m.hidden = false;
-}
-const rascMarcados = () => [...document.querySelectorAll('[data-rasc]:checked')].map(x => x.dataset.rasc);
-function contarRascunhos() {
-  const n = rascMarcados().length, b = $('[data-acao="excluir-rascunhos"]');
-  $('[data-rasctodos]').checked = n === document.querySelectorAll('[data-rasc]').length;
-  b.disabled = !n; b.innerHTML = n ? `${ic('trash')}Excluir ${n} rascunho${n > 1 ? 's' : ''}` : 'Escolha os rascunhos';
-}
-function excluirRascunhos() {
-  const ids = new Set(rascMarcados()), n = ids.size;
-  if (!n || !confirm(`Excluir ${n === 1 ? 'este rascunho' : `estes ${n} rascunhos`}? Não dá para desfazer.`)) return;
-  db.orcamentos = db.orcamentos.filter(o => !(ids.has(o.id) && ehRascunho(o)));
-  salvar(); limparFotos(); fecharModal(); render(); aviso(n === 1 ? 'Rascunho excluído' : `${n} rascunhos excluídos`);
-}
-
 function fecharModal() { sairCatalogo(); const m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 
 /* ---------- eventos ---------- */
@@ -528,8 +502,6 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', async e => {
   const el = e.target;
-  if (el.matches('[data-rasctodos]')) { document.querySelectorAll('[data-rasc]').forEach(x => (x.checked = el.checked)); return contarRascunhos(); }
-  if (el.matches('[data-rasc]')) return contarRascunhos();
   if (el.matches('[data-logo]') && el.files[0]) {
     db.config.logo = await reduzirImagem(el.files[0], 500); salvar(); render(); aviso('Logo salva');
   }
@@ -580,8 +552,6 @@ document.addEventListener('click', async e => {
   switch (d.acao) {
     case 'novo': return raioNovo(b, () => ir('novo'));
     case 'catalogo': return abrirCatalogo();
-    case 'rascunhos': return abrirRascunhos();
-    case 'excluir-rascunhos': return excluirRascunhos();
     case 'addcat': return novoServico();
     case 'semlogo': db.config.logo = null; salvar(); return render();
     case 'exportar': return comBotao(b, exportarCopia);
@@ -589,7 +559,7 @@ document.addEventListener('click', async e => {
       const c = JSON.parse(JSON.stringify(o)); Object.assign(c, { id: uid(), numero: db.seq++, data: hojeISO(), status: 'rascunho', enviadoEm: null, mensagem: null, fotos: [] }); // as fotos são do local do outro cliente
       db.orcamentos.unshift(c); salvar(); aviso('Cópia criada'); return ir('editar', c.id);
     }
-    case 'excluir': if (confirm('Excluir este orçamento?')) { db.orcamentos = db.orcamentos.filter(x => x !== o); salvar(); limparFotos(); history.back(); } return;
+    case 'excluir': return exConfirmar([o], () => history.back());
     case 'ver': return verPDF(o, b);
     case 'baixar': return comBotao(b, async () => baixar(await gerarPDF(o), nomeArquivo(o)));
     case 'compartilhar': return compartilhar(o, b);
